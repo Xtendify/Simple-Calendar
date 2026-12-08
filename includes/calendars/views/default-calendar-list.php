@@ -427,6 +427,18 @@ class Default_Calendar_List implements Calendar_View
 				->copy()
 				->addMonths(max(absint($calendar->group_span), 1) - 1)
 				->endOfMonth();
+		} elseif ('weekly' == $calendar->group_type) {
+			// Weekly spans: use the displayed week range, not the events they contain.
+			// Day range required — shared month/year formatters collapse cross-year weeks to "2026 - 2027".
+			$start = Carbon::createFromTimestamp($this->start, $calendar->timezone)->startOfDay();
+			$end = Carbon::createFromTimestamp($this->end, $calendar->timezone)->startOfDay();
+			$st = strtotime($start->toDateTimeString());
+			$et = strtotime($end->toDateTimeString());
+
+			return [
+				'small' => date_i18n('M j, Y', $st) . ' - ' . date_i18n('M j, Y', $et),
+				'large' => date_i18n($calendar->date_format, $st) . ' - ' . date_i18n($calendar->date_format, $et),
+			];
 		} else {
 			if ($this->first_event !== 0) {
 				$start = Carbon::createFromTimestamp($this->first_event, $calendar->timezone);
