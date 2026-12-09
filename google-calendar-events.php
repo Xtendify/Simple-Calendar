@@ -43,7 +43,7 @@ include_once 'includes/wp-requirements.php';
 
 // Check plugin requirements before loading plugin.
 $this_plugin_checks = new SimCal_WP_Requirements('Simple Calendar', plugin_basename(__FILE__), [
-	'PHP' => '8.2',
+	'PHP' => '8.3',
 	'WordPress' => '5.3',
 	'Extensions' => ['curl', 'iconv', 'json', 'mbstring'],
 ]);
