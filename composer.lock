@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7b04a36534bf58ac547d9b6e97c7a22e",
+    "content-hash": "4a22037dc8df7af3be863059248d2828",
     "packages": [
         {
             "name": "carbonphp/carbon-doctrine-types",
@@ -2159,7 +2159,7 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=7.3.0",
+        "php": ">=8.2.0",
         "ext-curl": "*",
         "ext-iconv": "*",
         "ext-json": "*",
@@ -2167,7 +2167,7 @@
     },
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.0.0"
+        "php": "8.2.0"
     },
     "plugin-api-version": "2.11.0"
 }

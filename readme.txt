@@ -2,7 +2,7 @@
 Contributors: simplecalendar, rosinghal, pderksen, nickyoung87, nekojira, rosshanney
 Tags: google calendar, outlook, ical, events, add to calendar
 Requires at least: 5.3
-Requires PHP: 8.1
+Requires PHP: 8.2
 Tested up to: 7.1
 Stable tag: PACKAGE_VERSION
 License: GPLv2 or later
