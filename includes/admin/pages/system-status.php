@@ -372,7 +372,7 @@ class System_Status extends Admin_Page
   		'<mark>' .
   		PHP_VERSION .
   		' - ' .
-  		__('Simple Calendar will require PHP 8.3 or higher from January 2027. Please ask your host to upgrade PHP.', 'google-calendar-events') .
+  		__('Simple Calendar will require PHP 8.3 or higher from January 2027. Please ask your host to upgrade PHP, and we recommend testing the upgrade in a staging environment first.', 'google-calendar-events') .
   		' <a href="https://www.php.net/supported-versions.php" target="_blank">' .
   		__('Read more.', 'google-calendar-events') .
   		'</a>' .

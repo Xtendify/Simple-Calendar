@@ -1222,7 +1222,7 @@ function simcal_notice_to_update_php_version()
 				sprintf(
 					/* translators: 1: current PHP version. */
 					__(
-						'<strong>Attention!</strong><br /> Starting in <strong>January 2027</strong>, Simple Calendar will require <strong>PHP 8.3</strong> or higher, as PHP 8.2 stops receiving security updates. Your site is running PHP %1$s. Please ask your host to upgrade PHP so you keep receiving plugin updates.',
+						'<strong>Attention!</strong><br /> Starting in <strong>January 2027</strong>, Simple Calendar will require <strong>PHP 8.3</strong> or higher, as PHP 8.2 stops receiving security updates. Your site is running PHP %1$s. Please ask your host to upgrade PHP so you keep receiving plugin updates, and we recommend testing the upgrade in a staging environment first.',
 						'google-calendar-events',
 					),
 					esc_html(PHP_VERSION),
