@@ -1230,6 +1230,9 @@ function simcal_notice_to_update_php_version()
 				'</p>',
 		]);
 
+		unset($notices[$notice_id]);
+		update_option('simple-calendar_admin_notices', $notices);
+
 		$update_pro_notice->add();
 	} elseif (is_array($notices)) {
 		unset($notices[$notice_id]);
