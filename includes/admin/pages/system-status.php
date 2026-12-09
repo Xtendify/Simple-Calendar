@@ -367,13 +367,13 @@ class System_Status extends Admin_Page
    * ==================
    */
 
-  if (version_compare(PHP_VERSION, '7.0', '<')) {
+  if (version_compare(PHP_VERSION, '8.3', '<')) {
   	$php =
   		'<mark>' .
   		PHP_VERSION .
   		' - ' .
-  		__('WordPress.org recommends upgrading to PHP 7 or higher for better security.', 'google-calendar-events') .
-  		' <a href="https://wordpress.org/about/requirements/" target="_blank">' .
+  		__('Simple Calendar will require PHP 8.3 or higher from January 2027. Please ask your host to upgrade PHP.', 'google-calendar-events') .
+  		' <a href="https://www.php.net/supported-versions.php" target="_blank">' .
   		__('Read more.', 'google-calendar-events') .
   		'</a>' .
   		'</mark>';
