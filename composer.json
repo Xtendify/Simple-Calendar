@@ -25,7 +25,7 @@
   "minimum-stability": "dev",
   "prefer-stable": true,
   "require": {
-    "php": ">=7.3.0",
+    "php": ">=8.1",
     "ext-curl": "*",
     "ext-iconv": "*",
     "ext-json": "*",
@@ -53,7 +53,7 @@
   },
   "config": {
     "platform": {
-      "php": "8.0.0"
+      "php": "8.1.0"
     },
     "allow-plugins": {
       "composer/installers": true
