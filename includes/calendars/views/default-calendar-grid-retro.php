@@ -191,14 +191,18 @@ class Default_Calendar_Grid_Retro implements Calendar_View
 		ob_start();
 		?>
 		<div class="simcal-retro-grid">
-			<header class="simcal-calendar-head simcal-retro-header">
-				<?php echo $this->nav_button('prev', $disabled); ?>
-				<div class="simcal-nav simcal-current simcal-retro-heading" aria-live="polite" aria-atomic="true" data-calendar-current="<?php echo esc_attr(
-    	$timestamp,
-    ); ?>">
-					<h2><?php echo $this->heading_html($calendar, $month_name, $year_name); ?></h2>
+			<header class="simcal-calendar-head simcal-retro-header<?php echo !empty($calendar->rendering_dynamic)
+   	? ' simcal-retro-header-dynamic'
+   	: ''; ?>">
+				<div class="simcal-retro-nav">
+					<?php echo $this->nav_button('prev', $disabled); ?>
+					<div class="simcal-nav simcal-current simcal-retro-heading" aria-live="polite" aria-atomic="true" data-calendar-current="<?php echo esc_attr(
+     	$timestamp,
+     ); ?>">
+						<h2><?php echo $this->heading_html($calendar, $month_name, $year_name); ?></h2>
+					</div>
+					<?php echo $this->nav_button('next', $disabled); ?>
 				</div>
-				<?php echo $this->nav_button('next', $disabled); ?>
 			</header>
 			<div class="simcal-ajax-loader simcal-retro-loader" style="display: none;" aria-hidden="true"><i class="simcal-icon-spinner simcal-icon-spin"></i></div>
 			<table class="simcal-retro-table" data-event-bubble-trigger="<?php echo esc_attr($calendar->event_bubble_trigger); ?>">

@@ -47,6 +47,17 @@
 		transform: none;
 	}
 
+	.simcal-retro-header-dynamic {
+		grid-column: 1 / -1;
+		grid-template-columns: none;
+	}
+
+	.simcal-retro-header-dynamic .simcal-retro-nav {
+		grid-column: auto;
+		justify-self: auto;
+		transform: none;
+	}
+
 	.simcal-current {
 		flex: 0 1 auto;
 		min-width: 0;

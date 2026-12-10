@@ -123,6 +123,16 @@ class Default_Calendar extends Calendar
 	private $events_expanded = false;
 
 	/**
+	 * True while Dynamic is printing its Grid Retro / List Retro panes.
+	 *
+	 * Sibling views use this to place the icon switcher in their headers.
+	 *
+	 * @access public
+	 * @var bool
+	 */
+	public $rendering_dynamic = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 3.0.0
@@ -242,14 +252,15 @@ class Default_Calendar extends Calendar
 	 */
 	protected function dynamic_switch_views()
 	{
-		return ['grid', 'grid-retro', 'list', 'list-retro'];
+		return ['grid-retro', 'list-retro'];
 	}
 
 	/**
 	 * Output every switchable view and a control so visitors can change it.
 	 *
 	 * The calendar opens on Grid Retro. Hidden views stay in the page and are
-	 * initialized when the visitor selects them.
+	 * initialized when the visitor selects them. One shared icon switcher is
+	 * pinned over the header so it does not jump under the cursor on change.
 	 *
 	 * @since 4.3.3
 	 */
@@ -266,7 +277,7 @@ class Default_Calendar extends Calendar
 			echo '</code></pre>';
 		}
 
-		// Theme is read while the switcher is printed.
+		// Theme is read while the panes are printed.
 		$this->set_properties($default);
 		$theme_class = 'dark' === $this->theme ? ' simcal-dynamic-views-dark' : '';
 
@@ -278,12 +289,66 @@ class Default_Calendar extends Calendar
 			esc_attr($default) .
 			'">';
 
+		$this->render_dynamic_switcher($default);
+
+		do_action('simcal_calendar_html_before', $this->id);
+
+		$saved_view = $this->view;
+		$this->rendering_dynamic = true;
+		foreach ($slugs as $slug) {
+			$this->set_properties($slug);
+			$child = $this->get_view($slug);
+			if (!($child instanceof Calendar_View)) {
+				continue;
+			}
+
+			// Event tags resolve off $calendar->view while that sibling renders.
+			$this->view = $child;
+			$active = $slug === $default;
+			$panel_id = 'simcal-dynamic-panel-' . $this->id . '-' . $slug;
+			echo '<div class="simcal-dynamic-pane' .
+				($active ? ' is-active' : '') .
+				'" id="' .
+				esc_attr($panel_id) .
+				'" role="tabpanel" data-view="' .
+				esc_attr($slug) .
+				'"' .
+				($active ? '' : ' hidden') .
+				'>';
+			$this->render_view_shell($child, false, false);
+			echo '</div>';
+		}
+		$this->rendering_dynamic = false;
+		$this->view = $saved_view;
+
+		do_action('simcal_calendar_html_after', $this->id);
+
+		$this->render_powered_by();
+		$this->render_empty_events_notice();
+
+		echo '</div>';
+	}
+
+	/**
+	 * Shared icon switcher for Dynamic: Grid and List, with hover tooltips.
+	 *
+	 * Printed once on the Dynamic wrapper and pinned in place by JS so a view
+	 * change does not move the icons out from under the cursor.
+	 *
+	 * @since 4.3.3
+	 *
+	 * @param string $active_slug Currently selected view slug.
+	 */
+	public function render_dynamic_switcher($active_slug)
+	{
+		$slugs = $this->dynamic_switch_views();
 		echo '<div class="simcal-dynamic-switcher" role="tablist" aria-label="' .
 			esc_attr__('Calendar view', 'google-calendar-events') .
 			'">';
 		foreach ($slugs as $slug) {
-			$label = isset($this->views[$slug]) ? $this->views[$slug] : $slug;
-			$active = $slug === $default;
+			$tooltip = 'list-retro' === $slug ? __('List', 'google-calendar-events') : __('Grid', 'google-calendar-events');
+			$icon = 'list-retro' === $slug ? Views\Retro_Event::icon_list() : Views\Retro_Event::icon_grid();
+			$active = $slug === $active_slug;
 			$tab_id = 'simcal-dynamic-tab-' . $this->id . '-' . $slug;
 			$panel_id = 'simcal-dynamic-panel-' . $this->id . '-' . $slug;
 			echo '<button type="button" class="simcal-dynamic-switch' .
@@ -296,48 +361,14 @@ class Default_Calendar extends Calendar
 				esc_attr($panel_id) .
 				'" data-view="' .
 				esc_attr($slug) .
+				'" title="' .
+				esc_attr($tooltip) .
+				'" aria-label="' .
+				esc_attr($tooltip) .
 				'">' .
-				esc_html($label) .
+				$icon .
 				'</button>';
 		}
-		echo '</div>';
-
-		do_action('simcal_calendar_html_before', $this->id);
-
-		$saved_view = $this->view;
-		foreach ($slugs as $slug) {
-			$this->set_properties($slug);
-			$child = $this->get_view($slug);
-			if (!($child instanceof Calendar_View)) {
-				continue;
-			}
-
-			// Event tags resolve off $calendar->view while that sibling renders.
-			$this->view = $child;
-			$active = $slug === $default;
-			$panel_id = 'simcal-dynamic-panel-' . $this->id . '-' . $slug;
-			$tab_id = 'simcal-dynamic-tab-' . $this->id . '-' . $slug;
-			echo '<div class="simcal-dynamic-pane' .
-				($active ? ' is-active' : '') .
-				'" id="' .
-				esc_attr($panel_id) .
-				'" role="tabpanel" aria-labelledby="' .
-				esc_attr($tab_id) .
-				'" data-view="' .
-				esc_attr($slug) .
-				'"' .
-				($active ? '' : ' hidden') .
-				'>';
-			$this->render_view_shell($child, false, false);
-			echo '</div>';
-		}
-		$this->view = $saved_view;
-
-		do_action('simcal_calendar_html_after', $this->id);
-
-		$this->render_powered_by();
-		$this->render_empty_events_notice();
-
 		echo '</div>';
 	}
 
@@ -367,9 +398,10 @@ class Default_Calendar extends Calendar
 			$this->events_limit = absint(get_post_meta($this->id, '_default_calendar_visible_events', true));
 		}
 
-		// List settings are needed for list views and for grid+list-on-mobile AJAX navigation.
+		// List settings are needed for list views, dynamic view, and grid+list-on-mobile AJAX navigation.
+		$is_dynamic = 'dynamic' === $view;
 		$is_list_view = 'list' === $view || 'list-retro' === $view;
-		$needs_list_props = $is_list_view || $this->grid_desktop_list_mobile;
+		$needs_list_props = $is_list_view || $this->grid_desktop_list_mobile || $is_dynamic;
 
 		// Expand multiple day events (once only when dual-rendering).
 		// current_day_only is list-view-only; do not expand during the grid pass.
@@ -383,7 +415,7 @@ class Default_Calendar extends Calendar
 			$this->events_expanded = true;
 		}
 
-		if ('grid' == $view || 'grid-retro' == $view) {
+		if ('grid' == $view || 'grid-retro' == $view || $is_dynamic) {
 			// Use hover to open event bubbles. Click is the property default.
 			if ('hover' == get_post_meta($this->id, '_default_calendar_event_bubble_trigger', true)) {
 				$this->event_bubble_trigger = 'hover';
@@ -396,7 +428,8 @@ class Default_Calendar extends Calendar
 
 			// Grid Retro cards print a time above the title. Classic grid cards do not.
 			$this->hide_grid_event_time =
-				'grid-retro' == $view && 'yes' == get_post_meta($this->id, '_default_calendar_hide_grid_event_time', true);
+				('grid-retro' == $view || $is_dynamic) &&
+				'yes' == get_post_meta($this->id, '_default_calendar_hide_grid_event_time', true);
 		}
 
 		if ($needs_list_props) {
