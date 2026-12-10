@@ -220,6 +220,10 @@ We'd love your help! Here's a few things you can do:
 
 == Changelog ==
 
+= 4.3.5 =
+* Dev: Admin notice for sites running PHP below 8.3, ahead of PHP 8.3 becoming the minimum required version in January 2027.
+* Fix: Monthly List View headings now display the viewed month instead of individual event dates.
+
 = 4.3.4 =
 * Dev: Added a “Hide Events” option under Settings > General that removes the Events post type from the admin menu and from the calendar event source dropdown, for sites that do not author local events. It cannot be enabled while a calendar still uses the SC Event source.
 * Dev: Pro add-on license statuses are now re-checked automatically once a day, so a license that expires, is revoked, or is deactivated at the store no longer keeps Pro-only behavior unlocked.

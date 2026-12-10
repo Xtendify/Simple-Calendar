@@ -425,12 +425,29 @@ class Default_Calendar_List implements Calendar_View
 		$date_format = $this->calendar->date_format;
 		$date_order = simcal_get_date_format_order($date_format);
 
-		if ($this->first_event !== 0) {
-			$start = Carbon::createFromTimestamp($this->first_event, $calendar->timezone);
-		}
+		if ('monthly' == $calendar->group_type || 'weekly' == $calendar->group_type) {
+			// Use the displayed period window, not the events it contains.
+			$start = Carbon::createFromTimestamp($this->start, $calendar->timezone)->startOfDay();
+			$end = Carbon::createFromTimestamp($this->end, $calendar->timezone)->startOfDay();
 
-		if ($this->last_event !== 0) {
-			$end = Carbon::createFromTimestamp($this->last_event, $calendar->timezone);
+			if ('weekly' == $calendar->group_type) {
+				// Day range required — month/year formatters alone are ambiguous for week nav.
+				$st = strtotime($start->toDateTimeString());
+				$et = strtotime($end->toDateTimeString());
+
+				return [
+					'small' => date_i18n('M j, Y', $st) . ' - ' . date_i18n('M j, Y', $et),
+					'large' => date_i18n($calendar->date_format, $st) . ' - ' . date_i18n($calendar->date_format, $et),
+				];
+			}
+		} else {
+			if ($this->first_event !== 0) {
+				$start = Carbon::createFromTimestamp($this->first_event, $calendar->timezone);
+			}
+
+			if ($this->last_event !== 0) {
+				$end = Carbon::createFromTimestamp($this->last_event, $calendar->timezone);
+			}
 		}
 
 		$st = strtotime($start->toDateTimeString());
@@ -482,7 +499,8 @@ class Default_Calendar_List implements Calendar_View
 				}
 			}
 		} else {
-			$large = $small = gmdate('Y', $st) . ' - ' . gmdate('Y', $et);
+			$large = date_i18n('F Y', $st) . ' - ' . date_i18n('F Y', $et);
+			$small = date_i18n('M Y', $st) . ' - ' . date_i18n('M Y', $et);
 		}
 
 		return [
