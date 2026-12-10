@@ -28,7 +28,7 @@ Simple Calendar is a free WordPress plugin that makes it easy to display Google 
 ## Requirements
 
 - **WordPress**: 4.2 or higher
-- **PHP**: 8.1 or higher
+- **PHP**: 8.3 or higher
 - **Required Extensions**: cURL, iconv, JSON, mbstring
 
 ## Documentation & Support

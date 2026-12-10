@@ -2,7 +2,7 @@
 Contributors: simplecalendar, rosinghal, pderksen, nickyoung87, nekojira, rosshanney
 Tags: google calendar, outlook, ical, events, add to calendar
 Requires at least: 5.3
-Requires PHP: 8.1
+Requires PHP: 8.3
 Tested up to: 7.1
 Stable tag: PACKAGE_VERSION
 License: GPLv2 or later
@@ -220,8 +220,8 @@ We'd love your help! Here's a few things you can do:
 
 == Changelog ==
 
-= 4.3.5 =
-* Dev: Admin notice for sites running PHP below 8.3, ahead of PHP 8.3 becoming the minimum required version in January 2027.
+= 4.4.0 =
+* Dev: Breaking change: Minimum required PHP version is now 8.3.
 
 = 4.3.4 =
 * Dev: Added a “Hide Events” option under Settings > General that removes the Events post type from the admin menu and from the calendar event source dropdown, for sites that do not author local events. It cannot be enabled while a calendar still uses the SC Event source.
