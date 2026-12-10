@@ -453,4 +453,24 @@ class Retro_Event
 	{
 		return '<svg class="simcal-retro-icon" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7 13.2L3.336 9.363A5.065 5.065 0 1 1 10.664 9.363Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><circle cx="7" cy="5.865" r="1.8" fill="none" stroke="currentColor" stroke-width="1.6"></circle></svg>';
 	}
+
+	/**
+	 * Grid view icon for the Dynamic switcher.
+	 *
+	 * @return string
+	 */
+	public static function icon_grid()
+	{
+		return '<svg class="simcal-dynamic-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"></rect><rect x="11.5" y="2.5" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"></rect><rect x="2.5" y="11.5" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"></rect><rect x="11.5" y="11.5" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"></rect></svg>';
+	}
+
+	/**
+	 * List view icon for the Dynamic switcher.
+	 *
+	 * @return string
+	 */
+	public static function icon_list()
+	{
+		return '<svg class="simcal-dynamic-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="4" cy="5" r="1.4" fill="currentColor"></circle><circle cx="4" cy="10" r="1.4" fill="currentColor"></circle><circle cx="4" cy="15" r="1.4" fill="currentColor"></circle><path d="M8 5h9.5M8 10h9.5M8 15h9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>';
+	}
 }

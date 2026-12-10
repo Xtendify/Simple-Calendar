@@ -46,6 +46,14 @@
 		margin: 0 0 14px;
 	}
 
+	.simcal-retro-nav {
+		align-items: center;
+		display: flex;
+		flex: 0 0 auto;
+		gap: 12px;
+		min-width: 0;
+	}
+
 	.simcal-retro-heading,
 	.simcal-current {
 		flex: 0 1 auto;

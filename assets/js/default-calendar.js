@@ -253,6 +253,44 @@ jQuery(function ($) {
 	}
 
 	/**
+	 * Pin the shared Dynamic switcher over the active header once.
+	 *
+	 * Kept in that screen position afterward so a view change does not move the
+	 * icons out from under the cursor.
+	 *
+	 * @param {jQuery} wrap
+	 */
+	function pinDynamicSwitcher(wrap) {
+		var switcher = wrap.children('.simcal-dynamic-switcher');
+		if (!switcher.length || switcher.data('simcalPinned')) {
+			return;
+		}
+
+		var header = wrap.find('.simcal-dynamic-pane.is-active .simcal-retro-header').first();
+		if (!header.length) {
+			header = wrap.find('.simcal-dynamic-pane .simcal-retro-header').first();
+		}
+		if (!header.length) {
+			return;
+		}
+
+		var wrapEl = wrap[0];
+		var headerEl = header[0];
+		var wrapRect = wrapEl.getBoundingClientRect();
+		var headerRect = headerEl.getBoundingClientRect();
+		var top = headerRect.top - wrapRect.top + (headerRect.height - switcher.outerHeight()) / 2;
+		var right = wrapRect.right - headerRect.right;
+
+		switcher.css({
+			position: 'absolute',
+			top: Math.max(0, top) + 'px',
+			right: Math.max(0, right) + 'px',
+			zIndex: 5,
+		});
+		switcher.data('simcalPinned', 1);
+	}
+
+	/**
 	 * Show one Dynamic view and initialize it the first time it is opened.
 	 *
 	 * @param {jQuery} wrap
@@ -260,9 +298,12 @@ jQuery(function ($) {
 	 * @param {boolean} persist
 	 */
 	function activateDynamicView(wrap, view, persist) {
-		var button = wrap.find('.simcal-dynamic-switch').filter(function () {
-			return $(this).attr('data-view') === view;
-		});
+		var button = wrap
+			.children('.simcal-dynamic-switcher')
+			.find('.simcal-dynamic-switch')
+			.filter(function () {
+				return $(this).attr('data-view') === view;
+			});
 		var pane = wrap.find('.simcal-dynamic-pane').filter(function () {
 			return $(this).attr('data-view') === view;
 		});
@@ -270,7 +311,11 @@ jQuery(function ($) {
 			return;
 		}
 
-		wrap.find('.simcal-dynamic-switch').attr('aria-selected', 'false').removeClass('is-active');
+		wrap
+			.children('.simcal-dynamic-switcher')
+			.find('.simcal-dynamic-switch')
+			.attr('aria-selected', 'false')
+			.removeClass('is-active');
 		button.attr('aria-selected', 'true').addClass('is-active');
 		wrap.find('.simcal-dynamic-pane').removeClass('is-active').attr('hidden', 'hidden');
 		pane.addClass('is-active').removeAttr('hidden');
@@ -640,13 +685,20 @@ jQuery(function ($) {
 					}
 				}
 			} else {
+				// Initial pass: enable or disable from the current page bounds.
+				// Must clear a server-side disabled attribute (e.g. static calendars)
+				// the same way toggleGridNavButtons does, or List Retro never navigates.
 				if (button.hasClass('simcal-prev')) {
 					if (prev <= start && currentTime <= start) {
 						button.attr('disabled', 'disabled');
+					} else {
+						button.removeAttr('disabled');
 					}
 				} else if (button.hasClass('simcal-next')) {
 					if ((next >= end && currentTime >= end) || last_event >= end) {
 						button.attr('disabled', 'disabled');
+					} else {
+						button.removeAttr('disabled');
 					}
 				}
 			}
@@ -880,7 +932,7 @@ jQuery(function ($) {
 		activateDynamicView(button.closest('.simcal-dynamic-views'), button.attr('data-view'), true);
 	});
 
-	// Restore the view this visitor last chose for each Dynamic calendar.
+	// Restore the view this visitor last chose, then pin the switcher once.
 	$('.simcal-dynamic-views').each(function () {
 		var wrap = $(this);
 		var saved = null;
@@ -889,10 +941,10 @@ jQuery(function ($) {
 		} catch (err) {
 			saved = null;
 		}
-		if (!saved || saved === wrap.find('.simcal-dynamic-pane.is-active').attr('data-view')) {
-			return;
+		if (saved && saved !== wrap.find('.simcal-dynamic-pane.is-active').attr('data-view')) {
+			activateDynamicView(wrap, saved, false);
 		}
-		activateDynamicView(wrap, saved, false);
+		pinDynamicSwitcher(wrap);
 	});
 	/*
 	 * Calendar action buttons (Export, URL, Print).

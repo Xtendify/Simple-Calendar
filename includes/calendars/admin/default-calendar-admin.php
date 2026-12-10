@@ -91,7 +91,7 @@ class Default_Calendar_Admin
 				<td>
 					<p class="description">
 						<?php esc_html_e(
-      	'Visitors can switch this calendar between Grid Classic, Grid Retro, List Classic, and List Retro. It opens on Grid Retro.',
+      	'Visitors can switch this calendar between Grid and List with icon buttons. It opens on Grid.',
       	'google-calendar-events',
       ); ?>
 					</p>

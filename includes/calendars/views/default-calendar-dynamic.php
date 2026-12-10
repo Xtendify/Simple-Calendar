@@ -86,8 +86,7 @@ class Default_Calendar_Dynamic implements Calendar_View
 	/**
 	 * Scripts to load when this view is displayed.
 	 *
-	 * Grid registers qTip, which both grid views use. Every view shares the
-	 * default calendar script.
+	 * Grid Retro registers qTip and the shared default calendar script.
 	 *
 	 * @since  4.3.3
 	 *
@@ -95,7 +94,7 @@ class Default_Calendar_Dynamic implements Calendar_View
 	 */
 	public function scripts()
 	{
-		return (new Default_Calendar_Grid($this->calendar))->scripts();
+		return (new Default_Calendar_Grid_Retro($this->calendar))->scripts();
 	}
 
 	/**
@@ -108,12 +107,7 @@ class Default_Calendar_Dynamic implements Calendar_View
 	public function styles()
 	{
 		$styles = [];
-		$siblings = [
-			new Default_Calendar_Grid($this->calendar),
-			new Default_Calendar_Grid_Retro($this->calendar),
-			new Default_Calendar_List($this->calendar),
-			new Default_Calendar_List_Retro($this->calendar),
-		];
+		$siblings = [new Default_Calendar_Grid_Retro($this->calendar), new Default_Calendar_List_Retro($this->calendar)];
 
 		foreach ($siblings as $sibling) {
 			$styles = array_merge($styles, $sibling->styles());

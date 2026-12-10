@@ -161,8 +161,14 @@ class Default_Calendar_List_Retro implements Calendar_View
 
 		echo '<div class="simcal-retro-list">';
 
-		if (!$hide_header && !$calendar->static) {
-			echo '<header class="simcal-calendar-head simcal-retro-header">';
+		// Match Grid Retro: keep the month/year bar unless Hide Header is on.
+		// Static calendars still show the heading; only the prev/next buttons are disabled.
+		if (!$hide_header) {
+			$header_class = 'simcal-calendar-head simcal-retro-header';
+			if (!empty($calendar->rendering_dynamic)) {
+				$header_class .= ' simcal-retro-header-dynamic';
+			}
+			echo '<header class="' . esc_attr($header_class) . '">';
 			echo '<div class="simcal-retro-nav">';
 			echo '<button type="button" class="simcal-nav-button simcal-prev" title="' .
 				esc_attr__('Previous', 'google-calendar-events') .
