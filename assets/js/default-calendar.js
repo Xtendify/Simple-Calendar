@@ -199,39 +199,144 @@ jQuery(function ($) {
 	}
 
 	/**
+	 * Whether a calendar sits in a Dynamic pane that is not the selected view.
+	 *
+	 * @param {jQuery} calendar
+	 * @return {boolean}
+	 */
+	function isHiddenDynamicPane(calendar) {
+		var pane = calendar.closest('.simcal-dynamic-pane');
+		if (!pane.length) {
+			return false;
+		}
+		return pane[0].hasAttribute('hidden') || !pane.hasClass('is-active');
+	}
+
+	/**
+	 * Initialize a calendar that was skipped while hidden.
+	 *
+	 * @param {jQuery} calendar
+	 */
+	function revealDeferredCalendar(calendar) {
+		if (calendar.attr('data-simcal-deferred') !== '1') {
+			return;
+		}
+		if (isDeferredResponsiveSibling(calendar) || isHiddenDynamicPane(calendar)) {
+			return;
+		}
+		calendar.removeAttr('data-simcal-deferred');
+		initDefaultCalendarNav(calendar);
+		if (calendar.hasClass('simcal-default-calendar-grid-retro')) {
+			retroCalendarBubbles(calendar);
+		} else if (calendar.hasClass('simcal-default-calendar-grid')) {
+			calendarBubbles(calendar);
+			calendar.off('change.simcalBubbles').on('change.simcalBubbles', function () {
+				calendarBubbles(this);
+			});
+		} else if (calendar.hasClass('simcal-default-calendar-list-retro')) {
+			var retroHeading = calendar.find('.simcal-events-list-container').data('heading');
+			if (retroHeading) {
+				calendar.find('.simcal-retro-heading').text(retroHeading);
+			}
+		} else {
+			toggleListHeading(calendar);
+		}
+	}
+
+	/**
 	 * Init any deferred responsive siblings that are now visible.
 	 */
 	function initDeferredResponsiveViews() {
 		$('.simcal-responsive-views .simcal-default-calendar[data-simcal-deferred="1"]').each(function (e, el) {
-			var calendar = $(el);
-			if (isDeferredResponsiveSibling(calendar)) {
-				return;
-			}
-			calendar.removeAttr('data-simcal-deferred');
-			initDefaultCalendarNav(calendar);
-			if (calendar.hasClass('simcal-default-calendar-grid-retro')) {
-				retroCalendarBubbles(calendar);
-			} else if (calendar.hasClass('simcal-default-calendar-grid')) {
-				calendarBubbles(calendar);
-				calendar.off('change.simcalBubbles').on('change.simcalBubbles', function () {
-					calendarBubbles(this);
-				});
-			} else if (calendar.hasClass('simcal-default-calendar-list-retro')) {
-				var retroHeading = calendar.find('.simcal-events-list-container').data('heading');
-				if (retroHeading) {
-					calendar.find('.simcal-retro-heading').text(retroHeading);
-				}
-			} else {
-				toggleListHeading(calendar);
-			}
+			revealDeferredCalendar($(el));
 		});
+	}
+
+	/**
+	 * Pin the shared Dynamic switcher over the active header once.
+	 *
+	 * Kept in that screen position afterward so a view change does not move the
+	 * icons out from under the cursor.
+	 *
+	 * @param {jQuery} wrap
+	 */
+	function pinDynamicSwitcher(wrap) {
+		var switcher = wrap.children('.simcal-dynamic-switcher');
+		if (!switcher.length || switcher.data('simcalPinned')) {
+			return;
+		}
+
+		var header = wrap.find('.simcal-dynamic-pane.is-active .simcal-retro-header').first();
+		if (!header.length) {
+			header = wrap.find('.simcal-dynamic-pane .simcal-retro-header').first();
+		}
+		if (!header.length) {
+			return;
+		}
+
+		var wrapEl = wrap[0];
+		var headerEl = header[0];
+		var wrapRect = wrapEl.getBoundingClientRect();
+		var headerRect = headerEl.getBoundingClientRect();
+		var top = headerRect.top - wrapRect.top + (headerRect.height - switcher.outerHeight()) / 2;
+		var right = wrapRect.right - headerRect.right;
+
+		switcher.css({
+			position: 'absolute',
+			top: Math.max(0, top) + 'px',
+			right: Math.max(0, right) + 'px',
+			zIndex: 5,
+		});
+		switcher.data('simcalPinned', 1);
+	}
+
+	/**
+	 * Show one Dynamic view and initialize it the first time it is opened.
+	 *
+	 * @param {jQuery} wrap
+	 * @param {string} view
+	 * @param {boolean} persist
+	 */
+	function activateDynamicView(wrap, view, persist) {
+		var button = wrap
+			.children('.simcal-dynamic-switcher')
+			.find('.simcal-dynamic-switch')
+			.filter(function () {
+				return $(this).attr('data-view') === view;
+			});
+		var pane = wrap.find('.simcal-dynamic-pane').filter(function () {
+			return $(this).attr('data-view') === view;
+		});
+		if (!button.length || !pane.length) {
+			return;
+		}
+
+		wrap
+			.children('.simcal-dynamic-switcher')
+			.find('.simcal-dynamic-switch')
+			.attr('aria-selected', 'false')
+			.removeClass('is-active');
+		button.attr('aria-selected', 'true').addClass('is-active');
+		wrap.find('.simcal-dynamic-pane').removeClass('is-active').attr('hidden', 'hidden');
+		pane.addClass('is-active').removeAttr('hidden');
+
+		pane.find('.simcal-default-calendar').each(function () {
+			revealDeferredCalendar($(this));
+		});
+
+		if (!persist) {
+			return;
+		}
+		try {
+			window.localStorage.setItem('simcal-dynamic-view-' + wrap.attr('data-calendar-id'), view);
+		} catch (err) {}
 	}
 
 	// Browse calendar pages — skip hidden dual-view siblings until shown (keeps load light).
 	$('.simcal-default-calendar').each(function (e, i) {
 		var calendar = $(i);
 
-		if (isDeferredResponsiveSibling(calendar)) {
+		if (isDeferredResponsiveSibling(calendar) || isHiddenDynamicPane(calendar)) {
 			calendar.attr('data-simcal-deferred', '1');
 			return;
 		}
@@ -417,7 +522,11 @@ jQuery(function ($) {
 
 	$('.simcal-default-calendar-grid-retro').each(function () {
 		var calendar = $(this);
-		if (calendar.attr('data-simcal-deferred') === '1' || isDeferredResponsiveSibling(calendar)) {
+		if (
+			calendar.attr('data-simcal-deferred') === '1' ||
+			isDeferredResponsiveSibling(calendar) ||
+			isHiddenDynamicPane(calendar)
+		) {
 			return;
 		}
 		retroCalendarBubbles(calendar);
@@ -576,13 +685,20 @@ jQuery(function ($) {
 					}
 				}
 			} else {
+				// Initial pass: enable or disable from the current page bounds.
+				// Must clear a server-side disabled attribute (e.g. static calendars)
+				// the same way toggleGridNavButtons does, or List Retro never navigates.
 				if (button.hasClass('simcal-prev')) {
 					if (prev <= start && currentTime <= start) {
 						button.attr('disabled', 'disabled');
+					} else {
+						button.removeAttr('disabled');
 					}
 				} else if (button.hasClass('simcal-next')) {
 					if ((next >= end && currentTime >= end) || last_event >= end) {
 						button.attr('disabled', 'disabled');
+					} else {
+						button.removeAttr('disabled');
 					}
 				}
 			}
@@ -759,7 +875,11 @@ jQuery(function ($) {
 	// Event bubbles and calendar UI triggers (skip deferred/hidden dual-view grids).
 	gridCalendars.each(function (e, calendar) {
 		var $calendar = $(calendar);
-		if ($calendar.attr('data-simcal-deferred') === '1' || isDeferredResponsiveSibling($calendar)) {
+		if (
+			$calendar.attr('data-simcal-deferred') === '1' ||
+			isDeferredResponsiveSibling($calendar) ||
+			isHiddenDynamicPane($calendar)
+		) {
 			return;
 		}
 		calendarBubbles(calendar);
@@ -806,6 +926,26 @@ jQuery(function ($) {
 			responsiveViewsMq.addListener(onResponsiveViewsChange);
 		}
 	}
+
+	$(document).on('click', '.simcal-dynamic-switch', function () {
+		var button = $(this);
+		activateDynamicView(button.closest('.simcal-dynamic-views'), button.attr('data-view'), true);
+	});
+
+	// Restore the view this visitor last chose, then pin the switcher once.
+	$('.simcal-dynamic-views').each(function () {
+		var wrap = $(this);
+		var saved = null;
+		try {
+			saved = window.localStorage.getItem('simcal-dynamic-view-' + wrap.attr('data-calendar-id'));
+		} catch (err) {
+			saved = null;
+		}
+		if (saved && saved !== wrap.find('.simcal-dynamic-pane.is-active').attr('data-view')) {
+			activateDynamicView(wrap, saved, false);
+		}
+		pinDynamicSwitcher(wrap);
+	});
 	/*
 	 * Calendar action buttons (Export, URL, Print).
 	 */
