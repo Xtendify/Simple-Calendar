@@ -666,6 +666,18 @@ jQuery(function ($) {
 		buttons.each(function (e, b) {
 			var button = $(b);
 
+			// PHP disables prev/next for static calendars and calendars with no events.
+			// Record that before the first toggle so page bounds cannot turn them back on.
+			if (button.data('simcalServerDisabled') === undefined) {
+				button.data('simcalServerDisabled', button.prop('disabled') === true);
+			}
+
+			function enableButton() {
+				if (!button.data('simcalServerDisabled')) {
+					button.removeAttr('disabled');
+				}
+			}
+
 			if (direction) {
 				if (button.hasClass('simcal-prev')) {
 					if (direction == 'prev') {
@@ -673,7 +685,7 @@ jQuery(function ($) {
 							button.attr('disabled', 'disabled');
 						}
 					} else {
-						button.removeAttr('disabled');
+						enableButton();
 					}
 				} else if (button.hasClass('simcal-next')) {
 					if (direction == 'next') {
@@ -681,25 +693,21 @@ jQuery(function ($) {
 							button.attr('disabled', 'disabled');
 						}
 					} else {
-						button.removeAttr('disabled');
+						enableButton();
 					}
 				}
-			} else {
+			} else if (button.hasClass('simcal-prev')) {
 				// Initial pass: enable or disable from the current page bounds.
-				// Must clear a server-side disabled attribute (e.g. static calendars)
-				// the same way toggleGridNavButtons does, or List Retro never navigates.
-				if (button.hasClass('simcal-prev')) {
-					if (prev <= start && currentTime <= start) {
-						button.attr('disabled', 'disabled');
-					} else {
-						button.removeAttr('disabled');
-					}
-				} else if (button.hasClass('simcal-next')) {
-					if ((next >= end && currentTime >= end) || last_event >= end) {
-						button.attr('disabled', 'disabled');
-					} else {
-						button.removeAttr('disabled');
-					}
+				if (prev <= start && currentTime <= start) {
+					button.attr('disabled', 'disabled');
+				} else {
+					enableButton();
+				}
+			} else if (button.hasClass('simcal-next')) {
+				if ((next >= end && currentTime >= end) || last_event >= end) {
+					button.attr('disabled', 'disabled');
+				} else {
+					enableButton();
 				}
 			}
 		});
