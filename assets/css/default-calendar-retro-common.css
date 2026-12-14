@@ -313,12 +313,14 @@
 	}
 }
 
-/* Dynamic view: one shared switcher pinned over the header (does not jump on change). */
+/* Dynamic view: one shared switcher pinned over the header (does not jump on change).
+   Every rule hangs off .simcal-dynamic-views, the wrapper around both Retro panes.
+   Dark mode is a second class on that same element, not a child. */
 .simcal-dynamic-views {
 	position: relative;
 }
 
-.simcal-retro-header-dynamic {
+.simcal-dynamic-views .simcal-retro-header-dynamic {
 	align-items: center;
 	box-sizing: border-box;
 	display: flex;
@@ -328,7 +330,7 @@
 	width: 100%;
 }
 
-.simcal-retro-header-dynamic .simcal-retro-nav {
+.simcal-dynamic-views .simcal-retro-header-dynamic .simcal-retro-nav {
 	flex: 0 0 auto;
 }
 
@@ -339,7 +341,7 @@
 	z-index: 5;
 }
 
-.simcal-dynamic-switcher {
+.simcal-dynamic-views .simcal-dynamic-switcher {
 	display: flex;
 	flex-wrap: nowrap;
 	align-items: center;
@@ -348,7 +350,7 @@
 	margin: 0;
 }
 
-.simcal-dynamic-switch {
+.simcal-dynamic-views .simcal-dynamic-switch {
 	appearance: none;
 	display: inline-flex;
 	align-items: center;
@@ -364,48 +366,48 @@
 	cursor: pointer;
 }
 
-.simcal-dynamic-switch .simcal-dynamic-icon {
+.simcal-dynamic-views .simcal-dynamic-switch .simcal-dynamic-icon {
 	display: block;
 }
 
-.simcal-dynamic-switch:hover,
-.simcal-dynamic-switch:focus {
+.simcal-dynamic-views .simcal-dynamic-switch:hover,
+.simcal-dynamic-views .simcal-dynamic-switch:focus {
 	border-color: #3c8595;
 	color: #1e293b;
 }
 
-.simcal-dynamic-switch:focus {
+.simcal-dynamic-views .simcal-dynamic-switch:focus {
 	outline: 2px solid #3c8595;
 	outline-offset: 2px;
 }
 
-.simcal-dynamic-switch.is-active,
-.simcal-dynamic-switch[aria-selected='true'] {
+.simcal-dynamic-views .simcal-dynamic-switch.is-active,
+.simcal-dynamic-views .simcal-dynamic-switch[aria-selected='true'] {
 	background: #3c8595;
 	border-color: #3c8595;
 	color: #fff;
 }
 
-.simcal-dynamic-views-dark .simcal-dynamic-switch {
+.simcal-dynamic-views.simcal-dynamic-views-dark .simcal-dynamic-switch {
 	background: #1e293b;
 	border-color: #334155;
 	color: rgba(255, 255, 255, 0.85);
 }
 
-.simcal-dynamic-views-dark .simcal-dynamic-switch:hover,
-.simcal-dynamic-views-dark .simcal-dynamic-switch:focus {
+.simcal-dynamic-views.simcal-dynamic-views-dark .simcal-dynamic-switch:hover,
+.simcal-dynamic-views.simcal-dynamic-views-dark .simcal-dynamic-switch:focus {
 	border-color: #3c8595;
 	color: #fff;
 }
 
-.simcal-dynamic-views-dark .simcal-dynamic-switch.is-active,
-.simcal-dynamic-views-dark .simcal-dynamic-switch[aria-selected='true'] {
+.simcal-dynamic-views.simcal-dynamic-views-dark .simcal-dynamic-switch.is-active,
+.simcal-dynamic-views.simcal-dynamic-views-dark .simcal-dynamic-switch[aria-selected='true'] {
 	background: #3c8595;
 	border-color: #3c8595;
 	color: #fff;
 }
 
-.simcal-dynamic-pane[hidden] {
+.simcal-dynamic-views .simcal-dynamic-pane[hidden] {
 	display: none !important;
 }
 
@@ -414,7 +416,7 @@
 		display: none;
 	}
 
-	.simcal-dynamic-switcher {
+	.simcal-dynamic-views .simcal-dynamic-switcher {
 		display: none;
 	}
 }
