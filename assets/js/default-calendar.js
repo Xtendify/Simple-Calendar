@@ -260,9 +260,24 @@ jQuery(function ($) {
 	 *
 	 * @param {jQuery} wrap
 	 */
+	function dynamicSwitcherIsStacked() {
+		return window.matchMedia && window.matchMedia('(max-width: 480px)').matches;
+	}
+
 	function pinDynamicSwitcher(wrap) {
 		var switcher = wrap.children('.simcal-dynamic-switcher');
-		if (!switcher.length || switcher.data('simcalPinned')) {
+		if (!switcher.length) {
+			return;
+		}
+
+		// Inline top/right from a previous pin would override the stacked layout.
+		if (dynamicSwitcherIsStacked()) {
+			switcher.css({ position: '', top: '', right: '', zIndex: '' });
+			switcher.removeData('simcalPinned');
+			return;
+		}
+
+		if (switcher.data('simcalPinned')) {
 			return;
 		}
 
@@ -911,6 +926,9 @@ jQuery(function ($) {
 			});
 			$('.simcal-default-calendar-grid-retro:visible').each(function () {
 				retroCalendarBubbles(this);
+			});
+			$('.simcal-dynamic-views').each(function () {
+				pinDynamicSwitcher($(this));
 			});
 		}, 150);
 	};

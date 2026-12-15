@@ -341,6 +341,23 @@
 	z-index: 5;
 }
 
+
+@media (max-width: 480px) {
+	.simcal-dynamic-views .simcal-retro-header-dynamic {
+		padding-right: 0;
+	}
+
+	.simcal-dynamic-views > .simcal-dynamic-switcher {
+		position: static;
+		right: auto;
+		top: auto;
+		z-index: auto;
+		justify-content: flex-end;
+		width: 100%;
+		margin: 0 0 12px;
+	}
+}
+
 .simcal-dynamic-views .simcal-dynamic-switcher {
 	display: flex;
 	flex-wrap: nowrap;
