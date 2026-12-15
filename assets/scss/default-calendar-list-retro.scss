@@ -52,6 +52,15 @@
 		grid-template-columns: none;
 	}
 
+	/* List body is display:contents, so it cannot take padding. The pinned
+	   switcher hangs past this header onto the first card; extra margin is
+	   the space above that body. Phones stack the switcher above the header. */
+	@media (min-width: 481px) {
+		.simcal-retro-header-dynamic {
+			margin-bottom: 36px;
+		}
+	}
+
 	.simcal-retro-header-dynamic .simcal-retro-nav {
 		grid-column: auto;
 		justify-self: auto;
