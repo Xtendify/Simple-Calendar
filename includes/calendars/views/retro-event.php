@@ -41,6 +41,30 @@ class Retro_Event
 	}
 
 	/**
+	 * Month and year in the same order the grid heading uses.
+	 *
+	 * Year comes first only when the date format writes the year before the month.
+	 * Otherwise the heading is "December, 2026".
+	 *
+	 * @param string $date_format
+	 * @param string $month_name
+	 * @param string $year_name
+	 * @return string
+	 */
+	public static function month_year_label($date_format, $month_name, $year_name)
+	{
+		$format = (string) $date_format;
+		$year_pos = strcspn($format, 'Y y');
+		$month_pos = strcspn($format, 'F M m n');
+
+		if ($year_pos < $month_pos) {
+			return $year_name . ' ' . $month_name;
+		}
+
+		return $month_name . ', ' . $year_name;
+	}
+
+	/**
 	 * Next unique element id.
 	 *
 	 * @param int $calendar_id
@@ -455,22 +479,22 @@ class Retro_Event
 	}
 
 	/**
-	 * Grid view icon for the Dynamic switcher.
+	 * Grid view icon for the Retro switcher.
 	 *
 	 * @return string
 	 */
 	public static function icon_grid()
 	{
-		return '<svg class="simcal-dynamic-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"></rect><rect x="11.5" y="2.5" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"></rect><rect x="2.5" y="11.5" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"></rect><rect x="11.5" y="11.5" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"></rect></svg>';
+		return '<svg class="simcal-retro-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"></rect><rect x="11.5" y="2.5" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"></rect><rect x="2.5" y="11.5" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"></rect><rect x="11.5" y="11.5" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"></rect></svg>';
 	}
 
 	/**
-	 * List view icon for the Dynamic switcher.
+	 * List view icon for the Retro switcher.
 	 *
 	 * @return string
 	 */
 	public static function icon_list()
 	{
-		return '<svg class="simcal-dynamic-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="4" cy="5" r="1.4" fill="currentColor"></circle><circle cx="4" cy="10" r="1.4" fill="currentColor"></circle><circle cx="4" cy="15" r="1.4" fill="currentColor"></circle><path d="M8 5h9.5M8 10h9.5M8 15h9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>';
+		return '<svg class="simcal-retro-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="4" cy="5" r="1.4" fill="currentColor"></circle><circle cx="4" cy="10" r="1.4" fill="currentColor"></circle><circle cx="4" cy="15" r="1.4" fill="currentColor"></circle><path d="M8 5h9.5M8 10h9.5M8 15h9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>';
 	}
 }

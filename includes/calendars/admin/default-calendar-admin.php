@@ -86,12 +86,12 @@ class Default_Calendar_Admin
 			</thead>
 			<tbody class="simcal-panel-section">
 
-			<tr class="simcal-panel-field simcal-default-calendar-dynamic" style="display: none;">
+			<tr class="simcal-panel-field simcal-default-calendar-retro" style="display: none;">
 				<th><?php esc_html_e('Visitor view switcher', 'google-calendar-events'); ?></th>
 				<td>
 					<p class="description">
 						<?php esc_html_e(
-      	'Visitors can switch this calendar between Grid and List with icon buttons. It opens on Grid.',
+      	'Visitors can switch this calendar between its grid and list with icon buttons. It opens on the grid.',
       	'google-calendar-events',
       ); ?>
 					</p>
@@ -180,7 +180,7 @@ class Default_Calendar_Admin
      	'name' => '_default_calendar_hide_grid_event_time',
      	'id' => '_default_calendar_hide_grid_event_time',
      	'tooltip' => __(
-     		'Hide the time on each Grid Retro event card. The event title stays visible.',
+     		'Hide the time on each Retro grid event card. The event title stays visible.',
      		'google-calendar-events',
      	),
      	'value' => 'yes' == $hide_event_time ? 'yes' : 'no',
@@ -202,7 +202,7 @@ class Default_Calendar_Admin
      	'name' => '_default_calendar_grid_desktop_list_mobile',
      	'id' => '_default_calendar_grid_desktop_list_mobile',
      	'tooltip' => __(
-     		'Show the calendar grid on desktop and a list view on mobile (screens narrower than 768px). Grid Classic switches to List Classic; Grid Retro switches to List Retro.',
+     		'Show the calendar grid on desktop and a list view on mobile (screens narrower than 768px).',
      		'google-calendar-events',
      	),
      	'value' => 'yes' == $grid_desktop_list_mobile ? 'yes' : 'no',
