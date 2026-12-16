@@ -420,13 +420,13 @@ class Default_Calendar_List implements Calendar_View
 		$date_format = $this->calendar->date_format;
 		$date_order = simcal_get_date_format_order($date_format);
 
-		if ('monthly' == $calendar->group_type || 'weekly' == $calendar->group_type) {
+		if ('monthly' == $calendar->group_type || 'weekly' == $calendar->group_type || 'daily' == $calendar->group_type) {
 			// Use the displayed period window, not the events it contains.
 			$start = Carbon::createFromTimestamp($this->start, $calendar->timezone)->startOfDay();
 			$end = Carbon::createFromTimestamp($this->end, $calendar->timezone)->startOfDay();
 
-			if ('weekly' == $calendar->group_type) {
-				// Day range required — month/year formatters alone are ambiguous for week nav.
+			if ('weekly' == $calendar->group_type || ('daily' == $calendar->group_type && !$start->isSameDay($end))) {
+				// Day range required — month/year formatters alone are ambiguous for week/multi-day nav.
 				$st = strtotime($start->toDateTimeString());
 				$et = strtotime($end->toDateTimeString());
 
