@@ -95,7 +95,7 @@ class Default_Calendar_Grid implements Calendar_View
 	 */
 	public function get_name()
 	{
-		return __('Grid Classic', 'google-calendar-events');
+		return __('Grid', 'google-calendar-events');
 	}
 
 	/**

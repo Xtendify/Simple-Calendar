@@ -254,7 +254,7 @@
 			gridRetroSettings = defCalSettings.find('.simcal-default-calendar-grid-retro'),
 			listSettings = defCalSettings.find('.simcal-default-calendar-list'),
 			groupedListSettings = defCalSettings.find('.simcal-default-calendar-list-grouped'),
-			dynamicSettings = defCalSettings.find('.simcal-default-calendar-dynamic'),
+			retroSettings = defCalSettings.find('.simcal-default-calendar-retro'),
 			responsiveRow = defCalSettings.find('.simcal-default-calendar-responsive'),
 			listOnMobile = $('#_default_calendar_grid_desktop_list_mobile');
 
@@ -263,7 +263,7 @@
 
 			// Rows with this class are not in the shared grid group, so show them only here.
 			gridRetroSettings.hide();
-			dynamicSettings.hide();
+			retroSettings.hide();
 
 			if ('grid' == selView) {
 				groupedListSettings.hide();
@@ -285,28 +285,13 @@
 				gridSettings.hide();
 				listSettings.hide();
 				groupedListSettings.show();
-			} else if ('grid-retro' == selView) {
-				groupedListSettings.hide();
-				gridSettings.show();
-				gridRetroSettings.show();
-				responsiveRow.show();
-
-				if (listOnMobile.is(':checked')) {
-					listSettings.show();
-				} else {
-					listSettings.not(gridSettings).hide();
-				}
-			} else if ('list-retro' == selView) {
-				gridSettings.hide();
-				groupedListSettings.hide();
-				listSettings.show();
-			} else if ('dynamic' == selView) {
+			} else if ('retro' == selView) {
 				// Visitors can open any of these views, so keep each view's settings.
 				groupedListSettings.hide();
 				gridSettings.show();
 				gridRetroSettings.show();
 				listSettings.show();
-				dynamicSettings.show();
+				retroSettings.show();
 				// The visitor switcher replaces the automatic mobile list.
 				responsiveRow.hide();
 			}
