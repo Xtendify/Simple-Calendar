@@ -8,7 +8,7 @@ Stable tag: PACKAGE_VERSION
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Display Google Calendar events on your WordPress site in real-time synchronization. Fully customizable and 100% mobile responsive. 
+Connect Google Calendar in one click, display Apple Calendar or other ICS feeds, or create events in WordPress. No coding required. Fully responsive.
 
 == Description ==
 
