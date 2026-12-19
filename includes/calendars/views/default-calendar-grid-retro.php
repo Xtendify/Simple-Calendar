@@ -214,7 +214,6 @@ class Default_Calendar_Grid_Retro implements Calendar_View
    	?>
 			</header>
 			<?php endif; ?>
-			<div class="simcal-ajax-loader simcal-retro-loader" style="display: none;" aria-hidden="true"><i class="simcal-icon-spinner simcal-icon-spin"></i></div>
 			<table class="simcal-retro-table" data-event-bubble-trigger="<?php echo esc_attr($calendar->event_bubble_trigger); ?>">
 				<caption class="simcal-retro-sr"><?php echo esc_html($caption); ?></caption>
 				<thead>

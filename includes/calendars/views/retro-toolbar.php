@@ -31,7 +31,17 @@ class Retro_Toolbar
 	 */
 	public static function render(Default_Calendar $calendar, $active_slug, $nav_html)
 	{
-		echo '<header class="simcal-calendar-head simcal-retro-header simcal-retro-header-retro">';
+		// The color is the only dynamic part. The padding and radius live in the stylesheet
+		// under the modifier class, so they apply only when the admin option is checked.
+		$background = $calendar->retro_header_background();
+		$class = 'simcal-calendar-head simcal-retro-header simcal-retro-header-retro';
+		$style = '';
+		if ('' !== $background) {
+			$class .= ' simcal-retro-header-has-bg';
+			$style = ' style="--simcal-retro-header-bg: ' . esc_attr($background) . ';"';
+		}
+
+		echo '<header class="' . esc_attr($class) . '"' . $style . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '<div class="simcal-retro-toolbar-nav">';
 		echo $nav_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '</div>';

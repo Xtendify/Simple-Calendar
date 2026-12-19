@@ -304,7 +304,11 @@ class Default_Calendar_Grid implements Calendar_View
     ?>
             </table>
 
-			<?php \SimpleCalendar\Ics_Export::print_actions($calendar->id);}
+			<?php
+   echo '<div class="simcal-ajax-loader simcal-spinner-top" style="display: none;"><i class="simcal-icon-spinner simcal-icon-spin"></i></div>';
+
+   \SimpleCalendar\Ics_Export::print_actions($calendar->id);
+   }
 	}
 
 	/**

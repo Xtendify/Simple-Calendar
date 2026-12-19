@@ -159,7 +159,6 @@ class Default_Calendar_List_Retro implements Calendar_View
 		// Static calendars still show these arrows. Grid already pages with them,
 		// so the list uses the same rule: lock them only when there are no events.
 		$disabled = empty($calendar->events) ? ' disabled="disabled"' : '';
-		$hide_header = 'yes' === get_post_meta($calendar->id, '_default_calendar_list_header', true);
 
 		edit_post_link(
 			__('Edit Calendar', 'google-calendar-events'),
@@ -172,8 +171,9 @@ class Default_Calendar_List_Retro implements Calendar_View
 
 		echo '<div class="simcal-retro-list">';
 
-		// Match Grid Retro: keep the range bar unless Hide Header is on.
-		$nav = $hide_header ? '' : $this->nav_html($calendar, $disabled);
+		// Match Grid Retro: always print the range bar. Hide Header is a Classic List
+		// option; in Retro this bar is the shared header that also holds the view switcher.
+		$nav = $this->nav_html($calendar, $disabled);
 		if (!empty($calendar->rendering_retro)) {
 			$this->retro_nav_markup = $nav;
 		} elseif ('' !== $nav) {
@@ -183,7 +183,6 @@ class Default_Calendar_List_Retro implements Calendar_View
 		}
 
 		echo $body;
-		echo '<div class="simcal-ajax-loader simcal-retro-loader" style="display: none;" aria-hidden="true"><i class="simcal-icon-spinner simcal-icon-spin"></i></div>';
 		echo '</div>';
 
 		\SimpleCalendar\Ics_Export::print_actions($calendar->id);

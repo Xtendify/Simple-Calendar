@@ -19,11 +19,15 @@ jQuery(function ($) {
 		}
 		calendar.data('simcal-nav-initialized', true);
 
+		var isRetroGrid = calendar.hasClass('simcal-default-calendar-grid-retro');
+		var isRetroList = calendar.hasClass('simcal-default-calendar-list-retro');
+		var retroNav = isRetroGrid || isRetroList;
+
 		var id = calendar.data('calendar-id'),
 			offset = calendar.data('offset'),
 			start = calendar.data('events-first'),
 			end = calendar.data('calendar-end'),
-			nav = retroNavRoot(calendar),
+			nav = retroNav ? retroNavRoot(calendar) : calendar.find('.simcal-calendar-head'),
 			buttons = nav.find('.simcal-nav-button'),
 			spinner = calendar.find('.simcal-ajax-loader'),
 			current = nav.find('.simcal-current'),
@@ -34,13 +38,23 @@ jQuery(function ($) {
 			date,
 			action;
 
-		var isRetroGrid = calendar.hasClass('simcal-default-calendar-grid-retro');
-		var isRetroList = calendar.hasClass('simcal-default-calendar-list-retro');
+		var retroScope = null;
+		var retroMonth = '';
+		if (retroNav) {
+			retroScope = calendar.closest('.simcal-retro-views');
+			if (!retroScope.length) {
+				retroScope = calendar;
+			}
+			retroMonth = current.attr('data-retro-month') || retroMonthKey(currentDate.year(), currentDate.month() + 1);
+			setRetroMonth(retroScope, current, retroMonth);
+		}
 
 		if (isRetroGrid || calendar.hasClass('simcal-default-calendar-grid')) {
 			action = isRetroGrid ? 'simcal_default_calendar_draw_grid_retro' : 'simcal_default_calendar_draw_grid';
 			// Always use the first of the month in grid.
-			date = new Date(currentDate.year(), currentDate.month());
+			date = isRetroGrid
+				? new Date(parseInt(retroMonth.slice(0, 4), 10), parseInt(retroMonth.slice(5, 7), 10) - 1)
+				: new Date(currentDate.year(), currentDate.month());
 			toggleGridNavButtons(buttons, date.getTime() / 1000, start, end);
 		} else if (isRetroList) {
 			action = 'simcal_default_calendar_draw_list_retro';
@@ -53,7 +67,11 @@ jQuery(function ($) {
 
 		// Navigate the calendar.
 		buttons.on('click', function () {
+			if (retroNav && retroIsBusy(retroScope)) {
+				return;
+			}
 			var direction = $(this).hasClass('simcal-next') ? 'next' : 'prev';
+			var monthLoaderAnchor = retroNav ? retroNavRoot(calendar).find('.simcal-nav-button.simcal-next').first() : null;
 
 			if (action == 'simcal_default_calendar_draw_grid' || action == 'simcal_default_calendar_draw_grid_retro') {
 				// Monthly grid calendars.
@@ -90,17 +108,26 @@ jQuery(function ($) {
 						id: id,
 					},
 					beforeSend: function () {
-						spinner.fadeIn();
+						if (retroNav) {
+							showRetroActionLoader(retroScope, monthLoaderAnchor, 'after');
+						} else {
+							spinner.fadeIn();
+						}
 						body.attr('aria-busy', 'true');
 					},
 					success: function (response) {
 						currentMonth.text(simcal_default_calendar.months.full[month]);
 						currentYear.text(year);
 						current.attr('data-calendar-current', newDate.getTime() / 1000 + offset + 1);
+						if (retroNav) {
+							setRetroMonth(retroScope, current, retroMonthKey(year, month + 1));
+						}
 
 						toggleGridNavButtons(buttons, newDate.getTime() / 1000, start, end);
 
-						spinner.fadeToggle();
+						if (!retroNav) {
+							spinner.fadeToggle();
+						}
 
 						date = newDate;
 
@@ -117,7 +144,11 @@ jQuery(function ($) {
 						}
 					},
 					complete: function () {
-						spinner.fadeOut();
+						if (retroNav) {
+							hideRetroActionLoader(retroScope);
+						} else {
+							spinner.fadeOut();
+						}
 						calendar.removeAttr('aria-busy');
 					},
 					error: function (response) {
@@ -144,7 +175,11 @@ jQuery(function ($) {
 						id: id,
 					},
 					beforeSend: function () {
-						spinner.fadeIn();
+						if (retroNav) {
+							showRetroActionLoader(retroScope, monthLoaderAnchor, 'after');
+						} else {
+							spinner.fadeIn();
+						}
 						calendar.attr('aria-busy', 'true');
 					},
 					success: function (response) {
@@ -152,6 +187,10 @@ jQuery(function ($) {
 						list = calendar.find('.simcal-events-list-container');
 						calendar.removeAttr('aria-busy');
 						current.attr('data-calendar-current', timestamp);
+						if (retroNav) {
+							var listDate = dayjs(timestamp * 1000).tz(calendar.data('timezone'));
+							setRetroMonth(retroScope, current, retroMonthKey(listDate.year(), listDate.month() + 1));
+						}
 
 						if (action == 'simcal_default_calendar_draw_list_retro') {
 							var retroHeading = list.data('heading');
@@ -163,10 +202,16 @@ jQuery(function ($) {
 						}
 						toggleListNavButtons(buttons, calendar, start, end, direction, timestamp);
 
-						spinner.fadeToggle();
+						if (!retroNav) {
+							spinner.fadeToggle();
+						}
 					},
 					complete: function () {
-						spinner.fadeOut();
+						if (retroNav) {
+							hideRetroActionLoader(retroScope);
+						} else {
+							spinner.fadeOut();
+						}
 						calendar.removeAttr('aria-busy');
 					},
 					error: function (response) {
@@ -191,11 +236,9 @@ jQuery(function ($) {
 		}
 		var isMobile = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
 		if (isMobile) {
-			return (
-				calendar.hasClass('simcal-default-calendar-grid') || calendar.hasClass('simcal-default-calendar-grid-retro')
-			);
+			return calendar.hasClass('simcal-default-calendar-grid');
 		}
-		return calendar.hasClass('simcal-default-calendar-list') || calendar.hasClass('simcal-default-calendar-list-retro');
+		return calendar.hasClass('simcal-default-calendar-list');
 	}
 
 	/**
@@ -270,13 +313,65 @@ jQuery(function ($) {
 	}
 
 	/**
-	 * Shared Retro switcher. It lives in the header, not as a sibling of the panes.
+	 * Shared Retro view dropdown. It lives in the header, not as a sibling of the panes.
 	 *
 	 * @param {jQuery} wrap
 	 * @return {jQuery}
 	 */
 	function retroSwitcher(wrap) {
 		return wrap.find('.simcal-retro-switcher');
+	}
+
+	/**
+	 * Open or close one Retro view dropdown.
+	 *
+	 * @param {jQuery} switcher
+	 * @param {boolean} open
+	 */
+	function setRetroSwitcherOpen(switcher, open) {
+		switcher.toggleClass('is-open', open);
+		switcher.find('.simcal-retro-switch-toggle').attr('aria-expanded', open ? 'true' : 'false');
+		var menu = switcher.find('.simcal-retro-switch-menu');
+		if (open) {
+			menu.removeAttr('hidden');
+		} else {
+			menu.attr('hidden', 'hidden');
+		}
+	}
+
+	/**
+	 * Close every open Retro view dropdown.
+	 *
+	 * @param {jQuery} [except]
+	 */
+	function closeRetroSwitchers(except) {
+		$('.simcal-retro-switcher.is-open').each(function () {
+			var switcher = $(this);
+			if (except && switcher.is(except)) {
+				return;
+			}
+			setRetroSwitcherOpen(switcher, false);
+		});
+	}
+
+	/**
+	 * Show the chosen view on the closed dropdown.
+	 *
+	 * @param {jQuery} wrap
+	 * @param {string} view
+	 */
+	function syncRetroSwitcher(wrap, view) {
+		var switcher = retroSwitcher(wrap);
+		var options = switcher.find('.simcal-retro-switch');
+		options.attr('aria-selected', 'false').removeClass('is-active');
+		var selected = options.filter(function () {
+			return $(this).attr('data-view') === view;
+		});
+		selected.attr('aria-selected', 'true').addClass('is-active');
+		if (selected.length) {
+			switcher.find('.simcal-retro-switch-current').html(selected.html());
+		}
+		setRetroSwitcherOpen(switcher, false);
 	}
 
 	/**
@@ -356,13 +451,121 @@ jQuery(function ($) {
 	/**
 	 * Hide a pane's loader.
 	 *
-	 * The loader sits inside the pane. Leaving that pane detaches it, so a
-	 * fade started on the way out would still be visible when the pane returns.
+	 * A fade started on the way out would still be visible when that pane returns.
 	 *
 	 * @param {jQuery} root
 	 */
 	function hideRetroLoader(root) {
 		root.find('.simcal-ajax-loader').stop(true, false).hide().css('opacity', '');
+	}
+
+	/**
+	 * The one Retro spinner. It moves next to the control that started the request.
+	 *
+	 * @param {jQuery} scope
+	 * @return {jQuery}
+	 */
+	function retroActionLoader(scope) {
+		var loader = scope.data('simcalRetroLoader');
+		if (!loader || !loader.length) {
+			loader = scope.find('.simcal-retro-loader.is-inline').first();
+		}
+		if (!loader || !loader.length) {
+			loader = $(
+				'<div class="simcal-ajax-loader simcal-retro-loader is-inline" style="display:none" aria-hidden="true"><i class="simcal-icon-spinner simcal-icon-spin"></i></div>'
+			);
+		}
+		loader.addClass('is-inline');
+		scope.data('simcalRetroLoader', loader);
+		return loader;
+	}
+
+	/**
+	 * Month key for the Retro header, as YYYY-MM.
+	 *
+	 * @param {number} year
+	 * @param {number} month 1-12.
+	 * @return {string}
+	 */
+	function retroMonthKey(year, month) {
+		return year + '-' + (month < 10 ? '0' : '') + month;
+	}
+
+	/**
+	 * Record the month the Retro header shows, so a view switch opens that month.
+	 *
+	 * The key is also kept on the header title, because that markup is stored and
+	 * restored when a view comes back from the cache.
+	 *
+	 * @param {jQuery} scope
+	 * @param {jQuery} current Header title element.
+	 * @param {string} key YYYY-MM.
+	 */
+	function setRetroMonth(scope, current, key) {
+		current.attr('data-retro-month', key);
+		scope.data('simcalRetroMonth', key);
+	}
+
+	/**
+	 * True while this calendar's spinner is up. Month and view clicks wait it out.
+	 *
+	 * @param {jQuery} scope
+	 * @return {boolean}
+	 */
+	function retroIsBusy(scope) {
+		return !!(scope && scope.length && scope.data('simcalRetroBusy'));
+	}
+
+	/**
+	 * Show the Retro spinner.
+	 *
+	 * Month changes keep it after the next button. View changes place it
+	 * before the dropdown. Either way, further clicks do nothing until it hides.
+	 *
+	 * @param {jQuery} scope
+	 * @param {jQuery} anchor
+	 * @param {string} position after|before
+	 */
+	function showRetroActionLoader(scope, anchor, position) {
+		if (!scope || !scope.length || !anchor || !anchor.length) {
+			return;
+		}
+		var ticket = (scope.data('simcalRetroBusyTicket') || 0) + 1;
+		scope.data('simcalRetroBusyTicket', ticket);
+		scope.data('simcalRetroBusy', 1);
+		scope.addClass('is-retro-busy');
+		var loader = retroActionLoader(scope);
+		if (position === 'before') {
+			anchor.before(loader);
+		} else {
+			anchor.after(loader);
+		}
+		loader.stop(true, false).css('opacity', '').fadeIn(120);
+	}
+
+	/**
+	 * Hide the Retro spinner without removing it, so the next request can move it.
+	 *
+	 * Clicks stay blocked until the spinner is actually gone.
+	 *
+	 * @param {jQuery} scope
+	 */
+	function hideRetroActionLoader(scope) {
+		if (!scope || !scope.length) {
+			return;
+		}
+		var loader = scope.data('simcalRetroLoader');
+		if (!loader || !loader.length) {
+			loader = scope.find('.simcal-retro-loader.is-inline');
+		}
+		var ticket = scope.data('simcalRetroBusyTicket') || 0;
+		loader.stop(true, false).fadeOut(120, function () {
+			if (scope.data('simcalRetroBusyTicket') !== ticket) {
+				return;
+			}
+			scope.removeClass('is-retro-busy');
+			scope.removeData('simcalRetroBusy');
+		});
 	}
 
 	/**
@@ -390,6 +593,11 @@ jQuery(function ($) {
 		}
 
 		var navSlot = wrap.find('.simcal-retro-toolbar-nav');
+		var navLoader = navSlot.find('.simcal-retro-loader');
+		if (navLoader.length) {
+			navLoader.detach();
+			wrap.data('simcalRetroLoader', navLoader.first());
+		}
 		if (current.length && current.attr('data-view') !== view && navSlot.length) {
 			current.data('simcalRetroNav', navSlot.html());
 		}
@@ -401,18 +609,12 @@ jQuery(function ($) {
 		if (current.length && current.attr('data-view') !== view) {
 			hideRetroLoader(current);
 			current.removeClass('is-active');
+			current.data('simcalRetroMonth', wrap.data('simcalRetroMonth'));
 			cache[current.attr('data-view')] = current.detach();
 		}
 		wrap.data('simcalRetroCache', cache);
 
-		retroSwitcher(wrap).find('.simcal-retro-switch').attr('aria-selected', 'false').removeClass('is-active');
-		retroSwitcher(wrap)
-			.find('.simcal-retro-switch')
-			.filter(function () {
-				return $(this).attr('data-view') === view;
-			})
-			.attr('aria-selected', 'true')
-			.addClass('is-active');
+		syncRetroSwitcher(wrap, view);
 		pane.addClass('is-active').removeAttr('hidden');
 		if (shell.length) {
 			shell
@@ -444,12 +646,12 @@ jQuery(function ($) {
 	 * @param {boolean} persist
 	 */
 	function activateRetroView(wrap, view, persist) {
-		var button = retroSwitcher(wrap)
+		var option = retroSwitcher(wrap)
 			.find('.simcal-retro-switch')
 			.filter(function () {
 				return $(this).attr('data-view') === view;
 			});
-		if (!button.length || button.hasClass('is-active') || wrap.data('simcalRetroLoading')) {
+		if (!option.length || option.hasClass('is-active') || wrap.data('simcalRetroLoading') || retroIsBusy(wrap)) {
 			return;
 		}
 
@@ -458,25 +660,28 @@ jQuery(function ($) {
 			rememberRetroView(calendarId, view);
 		}
 
+		var month = wrap.data('simcalRetroMonth') || '';
 		var cache = wrap.data('simcalRetroCache') || {};
-		var pane =
-			cache[view] ||
-			wrap.find('.simcal-retro-pane').filter(function () {
-				return $(this).attr('data-view') === view;
-			});
+		var pane = cache[view];
 		if (pane && pane.length) {
-			showRetroPane(wrap, pane, view);
-			return;
+			// A cached view is kept only while it shows the header's month.
+			if (!month || pane.data('simcalRetroMonth') === month) {
+				showRetroPane(wrap, pane, view);
+				return;
+			}
+			delete cache[view];
+			wrap.data('simcalRetroCache', cache);
+			pane.remove();
 		}
 
 		wrap.data('simcalRetroLoading', 1);
 		wrap.attr('aria-busy', 'true');
-		wrap.find('.simcal-ajax-loader').first().fadeIn();
+		showRetroActionLoader(wrap, retroSwitcher(wrap).find('.simcal-retro-switch-toggle'), 'before');
 
 		function finishRetroLoad() {
 			wrap.removeData('simcalRetroLoading');
 			wrap.removeAttr('aria-busy');
-			wrap.find('.simcal-ajax-loader').fadeOut();
+			hideRetroActionLoader(wrap);
 		}
 
 		$.ajax({
@@ -488,6 +693,8 @@ jQuery(function ($) {
 				action: 'simcal_default_calendar_draw_retro_pane',
 				id: calendarId,
 				view: view,
+				year: month ? parseInt(month.slice(0, 4), 10) : 0,
+				month: month ? parseInt(month.slice(5, 7), 10) : 0,
 			},
 		})
 			.done(function (response) {
@@ -836,10 +1043,48 @@ jQuery(function ($) {
 	 * @param direction Direction intent.
 	 */
 	function toggleListNavButtons(buttons, calendar, start, end, direction, currentTime) {
-		var list = calendar.find('.simcal-events-list-container'),
+		var isRetroList = calendar.hasClass('simcal-default-calendar-list-retro'),
+			list = calendar.find('.simcal-events-list-container'),
 			prev = list.data('prev'),
 			next = list.data('next'),
-			last_event = list.find('.simcal-event:last').data('start');
+			last_event = list.find(isRetroList ? '.simcal-event:last' : 'li.simcal-event:last').data('start');
+
+		if (!isRetroList) {
+			buttons.each(function (e, b) {
+				var button = $(b);
+
+				if (direction) {
+					if (button.hasClass('simcal-prev')) {
+						if (direction == 'prev') {
+							if (prev <= start && currentTime <= start) {
+								button.attr('disabled', 'disabled');
+							}
+						} else {
+							button.removeAttr('disabled');
+						}
+					} else if (button.hasClass('simcal-next')) {
+						if (direction == 'next') {
+							if ((next >= end && currentTime >= end) || last_event >= end) {
+								button.attr('disabled', 'disabled');
+							}
+						} else {
+							button.removeAttr('disabled');
+						}
+					}
+				} else {
+					if (button.hasClass('simcal-prev')) {
+						if (prev <= start && currentTime <= start) {
+							button.attr('disabled', 'disabled');
+						}
+					} else if (button.hasClass('simcal-next')) {
+						if ((next >= end && currentTime >= end) || last_event >= end) {
+							button.attr('disabled', 'disabled');
+						}
+					}
+				}
+			});
+			return;
+		}
 
 		buttons.each(function (e, b) {
 			var button = $(b);
@@ -1119,9 +1364,62 @@ jQuery(function ($) {
 		}
 	}
 
+	$(document).on('click', '.simcal-retro-switch-toggle', function (event) {
+		event.preventDefault();
+		var toggle = $(this);
+		if (retroIsBusy(toggle)) {
+			return;
+		}
+		var switcher = toggle.closest('.simcal-retro-switcher');
+		var open = toggle.attr('aria-expanded') === 'true';
+		closeRetroSwitchers(switcher);
+		setRetroSwitcherOpen(switcher, !open);
+	});
+
 	$(document).on('click', '.simcal-retro-switch', function () {
-		var button = $(this);
-		activateRetroView(button.closest('.simcal-retro-views'), button.attr('data-view'), true);
+		var option = $(this);
+		if (retroIsBusy(option)) {
+			return;
+		}
+		var switcher = option.closest('.simcal-retro-switcher');
+		setRetroSwitcherOpen(switcher, false);
+		activateRetroView(option.closest('.simcal-retro-views'), option.attr('data-view'), true);
+	});
+
+	$(document).on('click', function (event) {
+		if ($(event.target).closest('.simcal-retro-switcher').length) {
+			return;
+		}
+		closeRetroSwitchers();
+	});
+
+	$(document).on('keydown', '.simcal-retro-switcher', function (event) {
+		var switcher = $(this);
+		if (retroIsBusy(switcher) && event.key !== 'Escape') {
+			event.preventDefault();
+			return;
+		}
+		var options = switcher.find('.simcal-retro-switch');
+		if (event.key === 'Escape') {
+			setRetroSwitcherOpen(switcher, false);
+			switcher.find('.simcal-retro-switch-toggle').trigger('focus');
+			return;
+		}
+		if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+			return;
+		}
+		event.preventDefault();
+		if (switcher.find('.simcal-retro-switch-toggle').attr('aria-expanded') !== 'true') {
+			closeRetroSwitchers(switcher);
+			setRetroSwitcherOpen(switcher, true);
+		}
+		var index = options.index(options.filter(':focus'));
+		if (event.key === 'ArrowDown') {
+			index = index < 0 ? 0 : Math.min(options.length - 1, index + 1);
+		} else {
+			index = index < 0 ? options.length - 1 : Math.max(0, index - 1);
+		}
+		options.eq(index).trigger('focus');
 	});
 
 	// The page printed one pane. If this browser last used another, load that one.
