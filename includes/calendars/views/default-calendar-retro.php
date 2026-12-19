@@ -122,6 +122,11 @@ class Default_Calendar_Retro implements Calendar_View
 			wp_send_json_error('Calendar not found.');
 		}
 
+		// The view being switched to opens on the month the shared header shows.
+		$year = isset($_POST['year']) ? absint($_POST['year']) : 0;
+		$month = isset($_POST['month']) ? absint($_POST['month']) : 0;
+		$calendar->retro_start_at_month($year, $month);
+
 		$html = $calendar->render_retro_pane($slug);
 		if ('' === $html) {
 			wp_send_json_error('Calendar view not found.');

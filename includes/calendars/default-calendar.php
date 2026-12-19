@@ -155,7 +155,7 @@ class Default_Calendar extends Calendar
 		$this->views = apply_filters('simcal_default_calendar_views', [
 			'grid' => __('Grid', 'google-calendar-events'),
 			'list' => __('List', 'google-calendar-events'),
-			'retro' => __('Retro', 'google-calendar-events'),
+			'retro' => __('Retro(Beta)', 'google-calendar-events'),
 		]);
 
 		parent::__construct($calendar);
@@ -258,7 +258,31 @@ class Default_Calendar extends Calendar
 	 */
 	public static function retro_pane_slugs()
 	{
-		return ['grid-retro', 'list-retro'];
+		return array_keys(self::retro_switch_choices());
+	}
+
+	/**
+	 * Dropdown choices for the Retro view switcher.
+	 *
+	 * A new pane is one entry here: slug, label, and icon. The slug must be a
+	 * view this calendar can render.
+	 *
+	 * @since 4.3.5
+	 *
+	 * @return array<string, array{label: string, icon: string}>
+	 */
+	public static function retro_switch_choices()
+	{
+		return [
+			'grid-retro' => [
+				'label' => __('Grid View', 'google-calendar-events'),
+				'icon' => Views\Retro_Event::icon_grid(),
+			],
+			'list-retro' => [
+				'label' => __('List View', 'google-calendar-events'),
+				'icon' => Views\Retro_Event::icon_list(),
+			],
+		];
 	}
 
 	/**
@@ -286,15 +310,55 @@ class Default_Calendar extends Calendar
 	}
 
 	/**
-	 * Views a visitor can switch between when the calendar view is Retro.
+	 * Header background color used when the Retro option is first checked.
 	 *
-	 * @since 4.3.3
-	 *
-	 * @return string[]
+	 * @since 4.3.5
 	 */
-	protected function retro_switch_views()
+	const RETRO_HEADER_BG_DEFAULT = '#dfdfdf';
+
+	/**
+	 * Background color for the Retro header, or an empty string when it is off.
+	 *
+	 * @since 4.3.5
+	 *
+	 * @return string Hex color such as #dfdfdf.
+	 */
+	public function retro_header_background()
 	{
-		return self::retro_pane_slugs();
+		if ('yes' !== get_post_meta($this->id, '_default_calendar_retro_header_bg', true)) {
+			return '';
+		}
+
+		$color = sanitize_hex_color((string) get_post_meta($this->id, '_default_calendar_retro_header_bg_color', true));
+
+		return $color ? $color : self::RETRO_HEADER_BG_DEFAULT;
+	}
+
+	/**
+	 * Start the next Retro pane on a given month.
+	 *
+	 * Left alone when that is already the start month, so a list range that
+	 * begins mid-month (today, this week) keeps its configured first day.
+	 *
+	 * @since 4.3.5
+	 *
+	 * @param int $year
+	 * @param int $month 1-12.
+	 */
+	public function retro_start_at_month($year, $month)
+	{
+		$year = absint($year);
+		$month = absint($month);
+		if (!$year || !checkdate($month, 1, $year)) {
+			return;
+		}
+
+		$start = Carbon::createFromTimestamp($this->start, $this->timezone);
+		if ((int) $start->year === $year && (int) $start->month === $month) {
+			return;
+		}
+
+		$this->start = Carbon::create($year, $month, 1, 0, 0, 0, $this->timezone)->getTimestamp();
 	}
 
 	/**
@@ -328,7 +392,7 @@ class Default_Calendar extends Calendar
 		$panel_id = 'simcal-retro-panel-' . $this->id . '-' . $slug;
 		echo '<div class="simcal-retro-pane is-active" id="' .
 			esc_attr($panel_id) .
-			'" role="tabpanel" data-view="' .
+			'" data-view="' .
 			esc_attr($slug) .
 			'">';
 		// The calendar shell stays on the page. Only this pane is swapped.
@@ -475,7 +539,7 @@ class Default_Calendar extends Calendar
 	}
 
 	/**
-	 * Shared icon switcher for Retro: grid and list, with hover tooltips.
+	 * Dropdown that switches the Retro pane. Each choice is an icon plus a label.
 	 *
 	 * Printed once, inside the shared header, so it stays in that row.
 	 *
@@ -485,34 +549,41 @@ class Default_Calendar extends Calendar
 	 */
 	public function render_retro_switcher($active_slug)
 	{
-		$slugs = $this->retro_switch_views();
-		echo '<div class="simcal-retro-switcher" role="tablist" aria-label="' .
-			esc_attr__('Calendar view', 'google-calendar-events') .
-			'">';
-		foreach ($slugs as $slug) {
-			$tooltip = 'list-retro' === $slug ? __('List', 'google-calendar-events') : __('Grid', 'google-calendar-events');
-			$icon = 'list-retro' === $slug ? Views\Retro_Event::icon_list() : Views\Retro_Event::icon_grid();
-			$active = $slug === $active_slug;
-			$tab_id = 'simcal-retro-tab-' . $this->id . '-' . $slug;
-			$panel_id = 'simcal-retro-panel-' . $this->id . '-' . $slug;
-			echo '<button type="button" class="simcal-retro-switch' .
-				($active ? ' is-active' : '') .
-				'" id="' .
-				esc_attr($tab_id) .
-				'" role="tab" aria-selected="' .
-				($active ? 'true' : 'false') .
-				'" aria-controls="' .
-				esc_attr($panel_id) .
-				'" data-view="' .
-				esc_attr($slug) .
-				'" title="' .
-				esc_attr($tooltip) .
-				'" aria-label="' .
-				esc_attr($tooltip) .
-				'">' .
-				$icon .
-				'</button>';
+		$choices = self::retro_switch_choices();
+		if (!isset($choices[$active_slug])) {
+			$active_slug = (string) key($choices);
 		}
+		$active = $choices[$active_slug];
+		$list_id = 'simcal-retro-switch-list-' . $this->id;
+
+		echo '<div class="simcal-retro-switcher">';
+		echo '<button type="button" class="simcal-retro-switch-toggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="' .
+			esc_attr($list_id) .
+			'">';
+		echo '<span class="simcal-retro-switch-current">' . $active['icon'];
+		echo '<span class="simcal-retro-switch-label">' . esc_html($active['label']) . '</span></span>';
+		echo '<svg class="simcal-retro-switch-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+		echo '</button>';
+		echo '<ul class="simcal-retro-switch-menu" id="' .
+			esc_attr($list_id) .
+			'" role="listbox" hidden>';
+		foreach ($choices as $slug => $choice) {
+			$selected = $slug === $active_slug;
+			echo '<li role="none">';
+			echo '<button type="button" class="simcal-retro-switch' .
+				($selected ? ' is-active' : '') .
+				'" role="option" data-view="' .
+				esc_attr($slug) .
+				'" aria-selected="' .
+				($selected ? 'true' : 'false') .
+				'">' .
+				$choice['icon'] .
+				'<span class="simcal-retro-switch-label">' .
+				esc_html($choice['label']) .
+				'</span></button>';
+			echo '</li>';
+		}
+		echo '</ul>';
 		echo '</div>';
 	}
 
