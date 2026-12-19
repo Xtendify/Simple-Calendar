@@ -113,7 +113,7 @@ class Default_Calendar_List implements Calendar_View
 	 */
 	public function get_name()
 	{
-		return __('List Classic', 'google-calendar-events');
+		return __('List', 'google-calendar-events');
 	}
 
 	/**

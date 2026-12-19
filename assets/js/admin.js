@@ -254,6 +254,9 @@
 			gridRetroSettings = defCalSettings.find('.simcal-default-calendar-grid-retro'),
 			listSettings = defCalSettings.find('.simcal-default-calendar-list'),
 			groupedListSettings = defCalSettings.find('.simcal-default-calendar-list-grouped'),
+			retroSettings = defCalSettings.find('.simcal-default-calendar-retro'),
+			listHeaderRow = defCalSettings.find('.simcal-default-calendar-list-header-row'),
+			responsiveRow = defCalSettings.find('.simcal-default-calendar-responsive'),
 			listOnMobile = $('#_default_calendar_grid_desktop_list_mobile');
 
 		function toggleDefaultCalendarSettings() {
@@ -261,10 +264,12 @@
 
 			// Rows with this class are not in the shared grid group, so show them only here.
 			gridRetroSettings.hide();
+			retroSettings.hide();
 
 			if ('grid' == selView) {
 				groupedListSettings.hide();
 				gridSettings.show();
+				responsiveRow.show();
 
 				// When list-on-mobile is enabled, also show list-only settings.
 				if (listOnMobile.is(':checked')) {
@@ -281,25 +286,29 @@
 				gridSettings.hide();
 				listSettings.hide();
 				groupedListSettings.show();
-			} else if ('grid-retro' == selView) {
+			} else if ('retro' == selView) {
+				// Visitors can open any of these views, so keep each view's settings.
 				groupedListSettings.hide();
 				gridSettings.show();
 				gridRetroSettings.show();
-
-				if (listOnMobile.is(':checked')) {
-					listSettings.show();
-				} else {
-					listSettings.not(gridSettings).hide();
-				}
-			} else if ('list-retro' == selView) {
-				gridSettings.hide();
-				groupedListSettings.hide();
 				listSettings.show();
+				// Retro always prints its header, which holds the month nav and view switcher.
+				listHeaderRow.hide();
+				retroSettings.show();
+				// The visitor switcher replaces the automatic mobile list.
+				responsiveRow.hide();
 			}
 		}
 
 		defCalViews.on('change', toggleDefaultCalendarSettings).trigger('change');
 		listOnMobile.on('change', toggleDefaultCalendarSettings);
+
+		// Retro header background: the color picker shows only while the box is checked.
+		var retroHeaderBg = $('#_default_calendar_retro_header_bg'),
+			retroHeaderBgColor = $('#simcal-retro-header-bg-color');
+		retroHeaderBg.on('change', function () {
+			retroHeaderBgColor.toggle(retroHeaderBg.is(':checked'));
+		});
 
 		var calendar_type = $('#_calendar_type');
 

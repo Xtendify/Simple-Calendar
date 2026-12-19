@@ -46,6 +46,15 @@ class Default_Calendar_Grid_Retro implements Calendar_View
 	private $end = 0;
 
 	/**
+	 * Prev/title/next markup for the shared Retro header.
+	 *
+	 * Filled while the pane renders. Empty when this view prints its own header.
+	 *
+	 * @var string
+	 */
+	public $retro_nav_markup = '';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string|Calendar $calendar
@@ -155,15 +164,17 @@ class Default_Calendar_Grid_Retro implements Calendar_View
 			return;
 		}
 
+		$start = Carbon::createFromTimestamp($calendar->start, $calendar->timezone)->startOfMonth();
+		echo $this->grid_html($calendar, $start);
+
+		// Retro prints one header above this pane. Keep the edit link under the grid
+		// so it does not sit between that header and the month card.
 		edit_post_link(
 			__('Edit Calendar', 'google-calendar-events'),
 			'<p class="simcal-align-right"><small>',
 			'</small></p>',
 			$calendar->id,
 		);
-
-		$start = Carbon::createFromTimestamp($calendar->start, $calendar->timezone)->startOfMonth();
-		echo $this->grid_html($calendar, $start);
 
 		\SimpleCalendar\Ics_Export::print_actions($calendar->id);
 	}
@@ -188,19 +199,21 @@ class Default_Calendar_Grid_Retro implements Calendar_View
 			$year_name,
 		);
 
+		$nav = $this->nav_html($calendar, $timestamp, $month_name, $year_name, $disabled);
+		if (!empty($calendar->rendering_retro)) {
+			$this->retro_nav_markup = $nav;
+		}
+
 		ob_start();
 		?>
 		<div class="simcal-retro-grid">
+			<?php if (empty($calendar->rendering_retro)): ?>
 			<header class="simcal-calendar-head simcal-retro-header">
-				<?php echo $this->nav_button('prev', $disabled); ?>
-				<div class="simcal-nav simcal-current simcal-retro-heading" aria-live="polite" aria-atomic="true" data-calendar-current="<?php echo esc_attr(
-    	$timestamp,
-    ); ?>">
-					<h2><?php echo $this->heading_html($calendar, $month_name, $year_name); ?></h2>
-				</div>
-				<?php echo $this->nav_button('next', $disabled); ?>
+				<?php echo $nav;
+   	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+   	?>
 			</header>
-			<div class="simcal-ajax-loader simcal-retro-loader" style="display: none;" aria-hidden="true"><i class="simcal-icon-spinner simcal-icon-spin"></i></div>
+			<?php endif; ?>
 			<table class="simcal-retro-table" data-event-bubble-trigger="<?php echo esc_attr($calendar->event_bubble_trigger); ?>">
 				<caption class="simcal-retro-sr"><?php echo esc_html($caption); ?></caption>
 				<thead>
@@ -212,6 +225,32 @@ class Default_Calendar_Grid_Retro implements Calendar_View
 			</table>
 		</div>
 		<?php return ob_get_clean();
+	}
+
+	/**
+	 * Previous, month heading, and next.
+	 *
+	 * @param Default_Calendar $calendar
+	 * @param int              $timestamp
+	 * @param string           $month_name
+	 * @param string           $year_name
+	 * @param string           $disabled
+	 * @return string
+	 */
+	private function nav_html(Default_Calendar $calendar, $timestamp, $month_name, $year_name, $disabled)
+	{
+		ob_start();
+		echo '<div class="simcal-retro-nav">';
+		echo $this->nav_button('prev', $disabled);
+		echo '<div class="simcal-nav simcal-current simcal-retro-heading" aria-live="polite" aria-atomic="true" data-calendar-current="' .
+			esc_attr($timestamp) .
+			'">';
+		echo '<h2>' . $this->heading_html($calendar, $month_name, $year_name) . '</h2>';
+		echo '</div>';
+		echo $this->nav_button('next', $disabled);
+		echo '</div>';
+
+		return (string) ob_get_clean();
 	}
 
 	/**
@@ -253,10 +292,9 @@ class Default_Calendar_Grid_Retro implements Calendar_View
 	{
 		$month_html = '<span class="simcal-current-month">' . esc_html($month_name) . '</span>';
 		$year_html = '<span class="simcal-current-year">' . esc_html($year_name) . '</span>';
-		$year_pos = strcspn($calendar->date_format, 'Y y');
-		$month_pos = strcspn($calendar->date_format, 'F M m n');
+		$label = Retro_Event::month_year_label($calendar->date_format, $month_name, $year_name);
 
-		if ($year_pos < $month_pos) {
+		if (0 === strpos($label, $year_name)) {
 			return $year_html . ' ' . $month_html;
 		}
 
