@@ -1206,28 +1206,32 @@ function simcal_notice_to_update_php_version()
 	$notices = get_option('simple-calendar_admin_notices', []);
 
 	$notice_id = 'simcal_check_site_php_version';
-	$requirements = 8.0;
+	$requirements = '8.3';
 
 	if (version_compare(PHP_VERSION, $requirements, '<')) {
-		/*
-		 * Notice for not providing support for PHP7
-		 */
 		$update_pro_notice = new Notice([
 			'id' => [
-				$notice_id => 'discontinuing_support_for_php7',
+				$notice_id => 'php_83_minimum_requirement',
 			],
 			'type' => 'error',
-			'dismissable' => true,
+			'dismissible' => false,
+			'capability' => 'manage_options',
 			'content' =>
 				'<p>' .
 				'<i class="simcal-icon-calendar-logo"></i> ' .
-				__(
-					'<strong>Attention!</strong><br /> On <strong>November 15, 2025</strong>, we will be updating our plugin to the latest Google libraries and discontinuing support for PHP 7.x.
-					To ensure your calendar plugin continues to work without interruption, please upgrade your PHP version to 8.0 or higher. If you\'ve already upgraded, you\'re all set!',
-					'google-calendar-events',
+				sprintf(
+					/* translators: 1: current PHP version. */
+					__(
+						'<strong>Attention!</strong><br /> Starting in <strong>January 2027</strong>, Simple Calendar will require <strong>PHP 8.3</strong> or higher, as PHP 8.2 stops receiving security updates. Your site is running PHP %1$s. Please ask your host to upgrade PHP so you keep receiving plugin updates, and we recommend testing the upgrade in a staging environment first.',
+						'google-calendar-events',
+					),
+					esc_html(PHP_VERSION),
 				) .
 				'</p>',
 		]);
+
+		unset($notices[$notice_id]);
+		update_option('simple-calendar_admin_notices', $notices);
 
 		$update_pro_notice->add();
 	} elseif (is_array($notices)) {

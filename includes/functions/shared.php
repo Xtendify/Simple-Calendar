@@ -228,7 +228,7 @@ function simcal_get_feed_types()
  * can hide it from Settings > General, which removes its admin menu item and drops
  * "SC Event" from the calendar event source dropdown.
  *
- * @since  4.3.2
+ * @since  4.3.3
  *
  * @return bool
  */
@@ -241,7 +241,7 @@ function simcal_is_sc_event_post_type_enabled()
 	/**
 	 * Filter whether the SC Event post type is enabled.
 	 *
-	 * @since 4.3.2
+	 * @since 4.3.3
 	 *
 	 * @param bool $enabled
 	 */
@@ -254,7 +254,7 @@ function simcal_is_sc_event_post_type_enabled()
  * The event source of a calendar is stored as a `calendar_feed` term on the
  * calendar post, so this looks for a single calendar carrying that term.
  *
- * @since  4.3.2
+ * @since  4.3.3
  *
  * @param  string $feed_type Feed type slug, e.g. 'sc-event'.
  *
@@ -713,6 +713,56 @@ function simcal_delete_plugin_transients()
 
 	do_action('simcal_delete_plugin_transients');
 }
+
+/**
+ * Whether this request should ignore feed transients and store a fresh copy.
+ *
+ * Logged-in users who can edit posts may append `update_cache=true` to a
+ * front-end URL. Each calendar on that page loads the latest events and
+ * writes them back to the feed cache so later visitors see the update.
+ * Public visitors keep using the existing cache.
+ *
+ * @since 4.3.4
+ *
+ * @return bool
+ */
+function simcal_request_updates_feed_cache()
+{
+	if (empty($_GET['update_cache'])) {
+		return false;
+	}
+
+	$flag = strtolower(sanitize_text_field(wp_unslash($_GET['update_cache'])));
+	if (!in_array($flag, ['1', 'true', 'yes'], true)) {
+		return false;
+	}
+
+	if (!is_user_logged_in() || !current_user_can('edit_posts')) {
+		return false;
+	}
+
+	/**
+	 * Filter whether the current request refreshes calendar feed caches.
+	 *
+	 * @since 4.3.4
+	 *
+	 * @param bool $refresh True when an authorized update_cache request is active.
+	 */
+	return (bool) apply_filters('simcal_request_updates_feed_cache', true);
+}
+
+/**
+ * Keep a forced feed refresh out of page caches.
+ *
+ * @since 4.3.4
+ */
+function simcal_send_feed_cache_refresh_headers()
+{
+	if (simcal_request_updates_feed_cache()) {
+		nocache_headers();
+	}
+}
+add_action('template_redirect', 'simcal_send_feed_cache_refresh_headers', 0);
 
 /**
  * Clear feed transients cache.
