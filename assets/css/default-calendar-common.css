@@ -396,6 +396,52 @@
 	top: auto;
 }
 
+/* Classic Grid and List only. Retro keeps its own inline loader styles. */
+.simcal-default-calendar-grid.is-classic-busy,
+.simcal-default-calendar-list.is-classic-busy {
+	pointer-events: none;
+}
+.simcal-default-calendar-grid .simcal-calendar-head .simcal-ajax-loader-inline,
+.simcal-default-calendar-list .simcal-calendar-head .simcal-ajax-loader-inline {
+	background: transparent;
+	display: inline-block;
+	height: auto;
+	left: auto;
+	margin: 0;
+	position: static;
+	top: auto;
+	vertical-align: middle;
+	width: auto;
+}
+.simcal-default-calendar-grid .simcal-calendar-head .simcal-ajax-loader-inline.is-before,
+.simcal-default-calendar-list .simcal-calendar-head .simcal-ajax-loader-inline.is-before {
+	margin: 0 6px 0 0;
+}
+.simcal-default-calendar-grid .simcal-calendar-head .simcal-ajax-loader-inline.is-after,
+.simcal-default-calendar-list .simcal-calendar-head .simcal-ajax-loader-inline.is-after {
+	margin: 0 0 0 6px;
+}
+.simcal-default-calendar-grid .simcal-calendar-head .simcal-ajax-loader-inline > i,
+.simcal-default-calendar-list .simcal-calendar-head .simcal-ajax-loader-inline > i {
+	font-size: 16px;
+	left: auto;
+	line-height: 1;
+	margin: 0;
+	position: static;
+	top: auto;
+}
+.simcal-default-calendar-grid .simcal-calendar-head .simcal-prev-wrapper .simcal-nav-button,
+.simcal-default-calendar-grid .simcal-calendar-head .simcal-next-wrapper .simcal-nav-button,
+.simcal-default-calendar-list .simcal-calendar-head .simcal-nav .simcal-nav-button {
+	display: inline-block;
+	vertical-align: middle;
+	width: auto;
+}
+.simcal-default-calendar-light .simcal-calendar-head .simcal-ajax-loader-inline,
+.simcal-default-calendar-dark .simcal-calendar-head .simcal-ajax-loader-inline {
+	background-color: transparent;
+}
+
 .simcal-default-calendar-light .simcal-nav-button {
 	color: rgba(0, 0, 0, 0.6);
 }

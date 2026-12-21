@@ -70,8 +70,17 @@ jQuery(function ($) {
 			if (retroNav && retroIsBusy(retroScope)) {
 				return;
 			}
-			var direction = $(this).hasClass('simcal-next') ? 'next' : 'prev';
+			if (!retroNav && classicIsBusy(calendar)) {
+				return;
+			}
+			var trigger = $(this);
+			var direction = trigger.hasClass('simcal-next') ? 'next' : 'prev';
 			var monthLoaderAnchor = retroNav ? retroNavRoot(calendar).find('.simcal-nav-button.simcal-next').first() : null;
+
+			// Classic: sit the spinner before Previous or after Next, and ignore further clicks.
+			if (!retroNav) {
+				showClassicHeaderLoader(calendar, spinner, trigger, direction === 'prev' ? 'before' : 'after');
+			}
 
 			if (action == 'simcal_default_calendar_draw_grid' || action == 'simcal_default_calendar_draw_grid_retro') {
 				// Monthly grid calendars.
@@ -110,8 +119,6 @@ jQuery(function ($) {
 					beforeSend: function () {
 						if (retroNav) {
 							showRetroActionLoader(retroScope, monthLoaderAnchor, 'after');
-						} else {
-							spinner.fadeIn();
 						}
 						body.attr('aria-busy', 'true');
 					},
@@ -124,10 +131,6 @@ jQuery(function ($) {
 						}
 
 						toggleGridNavButtons(buttons, newDate.getTime() / 1000, start, end);
-
-						if (!retroNav) {
-							spinner.fadeToggle();
-						}
 
 						date = newDate;
 
@@ -147,7 +150,7 @@ jQuery(function ($) {
 						if (retroNav) {
 							hideRetroActionLoader(retroScope);
 						} else {
-							spinner.fadeOut();
+							hideClassicHeaderLoader(calendar, spinner);
 						}
 						calendar.removeAttr('aria-busy');
 					},
@@ -177,8 +180,6 @@ jQuery(function ($) {
 					beforeSend: function () {
 						if (retroNav) {
 							showRetroActionLoader(retroScope, monthLoaderAnchor, 'after');
-						} else {
-							spinner.fadeIn();
 						}
 						calendar.attr('aria-busy', 'true');
 					},
@@ -201,16 +202,12 @@ jQuery(function ($) {
 							toggleListHeading(calendar);
 						}
 						toggleListNavButtons(buttons, calendar, start, end, direction, timestamp);
-
-						if (!retroNav) {
-							spinner.fadeToggle();
-						}
 					},
 					complete: function () {
 						if (retroNav) {
 							hideRetroActionLoader(retroScope);
 						} else {
-							spinner.fadeOut();
+							hideClassicHeaderLoader(calendar, spinner);
 						}
 						calendar.removeAttr('aria-busy');
 					},
@@ -457,6 +454,73 @@ jQuery(function ($) {
 	 */
 	function hideRetroLoader(root) {
 		root.find('.simcal-ajax-loader').stop(true, false).hide().css('opacity', '');
+	}
+
+	/**
+	 * True while a Classic Grid or List calendar is loading a new page.
+	 *
+	 * @param {jQuery} calendar
+	 * @return {boolean}
+	 */
+	function classicIsBusy(calendar) {
+		return !!(calendar && calendar.length && calendar.data('simcalClassicBusy'));
+	}
+
+	/**
+	 * Show the Classic Grid or List loader.
+	 *
+	 * Previous places it before that button. Next places it after that button.
+	 * The calendar ignores clicks until the spinner is gone. A list with no
+	 * header still uses the older overlay fade.
+	 *
+	 * @param {jQuery} calendar
+	 * @param {jQuery} spinner
+	 * @param {jQuery} anchor Clicked nav button.
+	 * @param {string} position before|after
+	 */
+	function showClassicHeaderLoader(calendar, spinner, anchor, position) {
+		var ticket = (calendar.data('simcalClassicBusyTicket') || 0) + 1;
+		calendar.data('simcalClassicBusyTicket', ticket);
+		calendar.data('simcalClassicBusy', 1);
+		calendar.addClass('is-classic-busy');
+
+		if (spinner.hasClass('simcal-ajax-loader-inline') && anchor && anchor.length) {
+			spinner.toggleClass('is-before', position === 'before');
+			spinner.toggleClass('is-after', position !== 'before');
+			if (position === 'before') {
+				anchor.before(spinner);
+			} else {
+				anchor.after(spinner);
+			}
+			spinner.stop(true, true).css({ display: 'inline-block', opacity: 0 }).animate({ opacity: 1 }, 200);
+			return;
+		}
+		spinner.fadeIn();
+	}
+
+	/**
+	 * Hide the Classic Grid or List loader.
+	 *
+	 * Clicks stay blocked until the spinner has actually faded out.
+	 *
+	 * @param {jQuery} calendar
+	 * @param {jQuery} spinner
+	 */
+	function hideClassicHeaderLoader(calendar, spinner) {
+		var ticket = calendar.data('simcalClassicBusyTicket') || 0;
+		var done = function () {
+			if (calendar.data('simcalClassicBusyTicket') !== ticket) {
+				return;
+			}
+			calendar.removeClass('is-classic-busy');
+			calendar.removeData('simcalClassicBusy');
+		};
+
+		if (spinner.hasClass('simcal-ajax-loader-inline')) {
+			spinner.stop(true, true).fadeOut(200, done);
+			return;
+		}
+		spinner.fadeOut(200, done);
 	}
 
 	/**

@@ -564,9 +564,7 @@ class Default_Calendar extends Calendar
 		echo '<span class="simcal-retro-switch-label">' . esc_html($active['label']) . '</span></span>';
 		echo '<svg class="simcal-retro-switch-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
 		echo '</button>';
-		echo '<ul class="simcal-retro-switch-menu" id="' .
-			esc_attr($list_id) .
-			'" role="listbox" hidden>';
+		echo '<ul class="simcal-retro-switch-menu" id="' . esc_attr($list_id) . '" role="listbox" hidden>';
 		foreach ($choices as $slug => $choice) {
 			$selected = $slug === $active_slug;
 			echo '<li role="none">';

@@ -105,7 +105,9 @@ class Default_Calendar_Admin
 				<td>
 					<?php
      $header_bg = get_post_meta($post_id, '_default_calendar_retro_header_bg', true);
-     $header_bg_color = sanitize_hex_color((string) get_post_meta($post_id, '_default_calendar_retro_header_bg_color', true));
+     $header_bg_color = sanitize_hex_color(
+     	(string) get_post_meta($post_id, '_default_calendar_retro_header_bg_color', true),
+     );
 
      simcal_print_field([
      	'type' => 'checkbox',
@@ -124,7 +126,9 @@ class Default_Calendar_Admin
       	'subtype' => 'color-picker',
       	'name' => '_default_calendar_retro_header_bg_color',
       	'id' => '_default_calendar_retro_header_bg_color',
-      	'value' => $header_bg_color ? $header_bg_color : \SimpleCalendar\Calendars\Default_Calendar::RETRO_HEADER_BG_DEFAULT,
+      	'value' => $header_bg_color
+      		? $header_bg_color
+      		: \SimpleCalendar\Calendars\Default_Calendar::RETRO_HEADER_BG_DEFAULT,
       ]); ?>
 					</span>
 				</td>

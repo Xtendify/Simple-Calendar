@@ -246,6 +246,9 @@ class Default_Calendar_Grid implements Calendar_View
 
       echo '</h3>';
       ?>
+						<?php if ($calendar->static) {
+      	echo '<span class="simcal-ajax-loader simcal-ajax-loader-inline" style="display: none;" aria-hidden="true"><i class="simcal-icon-spinner simcal-icon-spin"></i></span>';
+      } ?>
                     </td>
 					<?php if (!$calendar->static) { ?>
                         <td class="simcal-nav simcal-next-wrapper" colspan="<?php echo esc_attr(
@@ -258,6 +261,7 @@ class Default_Calendar_Grid implements Calendar_View
 	'Next Month',
 	'google-calendar-events',
 ); ?>"><i class="simcal-icon-right" aria-hidden="true"></i></button>
+							<?php echo '<span class="simcal-ajax-loader simcal-ajax-loader-inline" style="display: none;" aria-hidden="true"><i class="simcal-icon-spinner simcal-icon-spin"></i></span>'; ?>
                         </td>
 					<?php } ?>
                 </tr>
@@ -304,11 +308,7 @@ class Default_Calendar_Grid implements Calendar_View
     ?>
             </table>
 
-			<?php
-   echo '<div class="simcal-ajax-loader simcal-spinner-top" style="display: none;"><i class="simcal-icon-spinner simcal-icon-spin"></i></div>';
-
-   \SimpleCalendar\Ics_Export::print_actions($calendar->id);
-   }
+			<?php \SimpleCalendar\Ics_Export::print_actions($calendar->id);}
 	}
 
 	/**
