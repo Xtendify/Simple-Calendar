@@ -113,7 +113,7 @@ class Default_Calendar_List implements Calendar_View
 	 */
 	public function get_name()
 	{
-		return __('List Classic', 'google-calendar-events');
+		return __('List', 'google-calendar-events');
 	}
 
 	/**
@@ -248,6 +248,9 @@ class Default_Calendar_List implements Calendar_View
 				echo ' aria-label="' . esc_attr__('Next', 'google-calendar-events') . '">';
 				echo "\t\t\t" . '<i class="simcal-icon-right" aria-hidden="true"></i>' . "\n";
 				echo "\t\t" . '</button>' . "\n";
+				echo "\t\t" .
+					'<span class="simcal-ajax-loader simcal-ajax-loader-inline" style="display: none;" aria-hidden="true"><i class="simcal-icon-spinner simcal-icon-spin"></i></span>' .
+					"\n";
 				echo "\t" . '</div>' . "\n";
 
 				echo '</nav>' . "\n";
@@ -256,7 +259,10 @@ class Default_Calendar_List implements Calendar_View
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- draw_list() escapes at the leaf nodes.
 			echo $this->draw_list($calendar->start);
 
-			echo '<div class="simcal-ajax-loader simcal-spinner-top" style="display: none;"><i class="simcal-icon-spinner simcal-icon-spin"></i></div>';
+			// Header is hidden, so the loader stays with the list body.
+			if ($hide_header || $static_calendar) {
+				echo '<div class="simcal-ajax-loader simcal-spinner-top" style="display: none;"><i class="simcal-icon-spinner simcal-icon-spin"></i></div>';
+			}
 
 			echo '</div>';
 
