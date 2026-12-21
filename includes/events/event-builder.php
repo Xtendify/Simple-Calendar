@@ -130,9 +130,9 @@ class Event_Builder
 				'add-to-gcal-link',
 				// Link for viewers to add to their GCals.
 				'event-dropdown-menu',
-				// List Retro: three-dot event dropdown menu. Other views print nothing.
+				// List Retro: three-dot event dropdown menu. Other views print a notice.
 				'time-location',
-				// Retro: date, time, and location with icons. Other views print nothing.
+				// Grid Retro and List Retro: date, time, and location with icons.
 
 				'calendar',
 				// The title of the source calendar.
@@ -1258,12 +1258,9 @@ class Event_Builder
 	}
 
 	/**
-	 * Date, time, and location row for the Retro view.
+	 * Date, time, and location row for the Retro views.
 	 *
-	 * Classic views print nothing, so a template written for Retro does not
-	 * show visitors extra text when the calendar is switched back to Grid or List.
-	 * A Retro pane reports its own view while it prints, so the Retro flag
-	 * counts as the Retro view too.
+	 * Classic views print a notice instead of the Retro markup.
 	 *
 	 * @param Calendar $calendar
 	 * @param Event    $event
@@ -1274,11 +1271,16 @@ class Event_Builder
 	{
 		$view = $calendar->view;
 		$type = is_object($view) && method_exists($view, 'get_type') ? $view->get_type() : '';
-		if ('retro' === $type || !empty($calendar->rendering_retro)) {
+		if ('grid-retro' === $type || 'list-retro' === $type) {
 			return \SimpleCalendar\Calendars\Views\Retro_Event::time_location_html($calendar, $event);
 		}
 
-		return '';
+		return '<span class="simcal-time-location-notice">' .
+			esc_html__(
+				'This event template tag "[time-location]" works only with Grid Retro and List Retro.',
+				'google-calendar-events',
+			) .
+			'</span>';
 	}
 
 	/**

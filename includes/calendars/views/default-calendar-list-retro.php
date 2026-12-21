@@ -57,15 +57,6 @@ class Default_Calendar_List_Retro implements Calendar_View
 	private $heading = '';
 
 	/**
-	 * Prev/title/next markup for the shared Retro header.
-	 *
-	 * Empty when Hide Header is on. The switcher still prints.
-	 *
-	 * @var string
-	 */
-	public $retro_nav_markup = '';
-
-	/**
 	 * Constructor.
 	 *
 	 * @param string|Calendar $calendar
@@ -156,9 +147,8 @@ class Default_Calendar_List_Retro implements Calendar_View
 			return;
 		}
 
-		// Static calendars still show these arrows. Grid already pages with them,
-		// so the list uses the same rule: lock them only when there are no events.
-		$disabled = empty($calendar->events) ? ' disabled="disabled"' : '';
+		$disabled = $calendar->static || empty($calendar->events) ? ' disabled="disabled"' : '';
+		$hide_header = 'yes' === get_post_meta($calendar->id, '_default_calendar_list_header', true);
 
 		edit_post_link(
 			__('Edit Calendar', 'google-calendar-events'),
@@ -171,63 +161,41 @@ class Default_Calendar_List_Retro implements Calendar_View
 
 		echo '<div class="simcal-retro-list">';
 
-		// Match Grid Retro: always print the range bar. Hide Header is a Classic List
-		// option; in Retro this bar is the shared header that also holds the view switcher.
-		$nav = $this->nav_html($calendar, $disabled);
-		if (!empty($calendar->rendering_retro)) {
-			$this->retro_nav_markup = $nav;
-		} elseif ('' !== $nav) {
+		if (!$hide_header && !$calendar->static) {
 			echo '<header class="simcal-calendar-head simcal-retro-header">';
-			echo $nav; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<div class="simcal-retro-nav">';
+			echo '<button type="button" class="simcal-nav-button simcal-prev" title="' .
+				esc_attr__('Previous', 'google-calendar-events') .
+				'" aria-label="' .
+				esc_attr__('Previous', 'google-calendar-events') .
+				'"' .
+				$disabled .
+				'>' .
+				Retro_Event::chevron('prev') .
+				'</button>';
+			echo '<div class="simcal-nav simcal-current" aria-live="polite" aria-atomic="true" data-calendar-current="' .
+				esc_attr($calendar->start) .
+				'">';
+			echo '<h2 class="simcal-retro-heading">' . esc_html($this->heading) . '</h2>';
+			echo '</div>';
+			echo '<button type="button" class="simcal-nav-button simcal-next" title="' .
+				esc_attr__('Next', 'google-calendar-events') .
+				'" aria-label="' .
+				esc_attr__('Next', 'google-calendar-events') .
+				'"' .
+				$disabled .
+				'>' .
+				Retro_Event::chevron('next') .
+				'</button>';
+			echo '</div>';
 			echo '</header>';
 		}
 
 		echo $body;
+		echo '<div class="simcal-ajax-loader simcal-retro-loader" style="display: none;" aria-hidden="true"><i class="simcal-icon-spinner simcal-icon-spin"></i></div>';
 		echo '</div>';
 
 		\SimpleCalendar\Ics_Export::print_actions($calendar->id);
-	}
-
-	/**
-	 * Previous, range heading, and next.
-	 *
-	 * @param Default_Calendar $calendar
-	 * @param string           $disabled Disabled attribute, or empty.
-	 * @return string
-	 */
-	private function nav_html(Default_Calendar $calendar, $disabled)
-	{
-		$server_disabled = '' === $disabled ? '0' : '1';
-		$attrs = $disabled . ' data-simcal-server-disabled="' . $server_disabled . '"';
-
-		ob_start();
-		echo '<div class="simcal-retro-nav">';
-		echo '<button type="button" class="simcal-nav-button simcal-prev" title="' .
-			esc_attr__('Previous', 'google-calendar-events') .
-			'" aria-label="' .
-			esc_attr__('Previous', 'google-calendar-events') .
-			'"' .
-			$attrs .
-			'>' .
-			Retro_Event::chevron('prev') .
-			'</button>';
-		echo '<div class="simcal-nav simcal-current" aria-live="polite" aria-atomic="true" data-calendar-current="' .
-			esc_attr($calendar->start) .
-			'">';
-		echo '<h2 class="simcal-retro-heading">' . esc_html($this->heading) . '</h2>';
-		echo '</div>';
-		echo '<button type="button" class="simcal-nav-button simcal-next" title="' .
-			esc_attr__('Next', 'google-calendar-events') .
-			'" aria-label="' .
-			esc_attr__('Next', 'google-calendar-events') .
-			'"' .
-			$attrs .
-			'>' .
-			Retro_Event::chevron('next') .
-			'</button>';
-		echo '</div>';
-
-		return (string) ob_get_clean();
 	}
 
 	/**
@@ -260,7 +228,8 @@ class Default_Calendar_List_Retro implements Calendar_View
 		}
 
 		$grouped = $this->get_events((int) $timestamp);
-		// AJAX copies data-heading into the title, so it has to match the printed text.
+		// First paint texturizes "November - 2026" to an en dash. AJAX copies
+		// data-heading into the heading, so the attribute has to be texturized too.
 		$heading = wptexturize($this->heading_text((int) $this->start));
 		$this->heading = $heading;
 
@@ -448,11 +417,9 @@ class Default_Calendar_List_Retro implements Calendar_View
 		$type = $calendar->group_type ? $calendar->group_type : 'monthly';
 
 		if ('monthly' === $type) {
-			return Retro_Event::month_year_label(
-				$calendar->date_format,
-				Retro_Event::local_date('F', $start->getTimestamp(), $calendar->timezone),
-				Retro_Event::local_date('Y', $start->getTimestamp(), $calendar->timezone),
-			);
+			return Retro_Event::local_date('F', $start->getTimestamp(), $calendar->timezone) .
+				' - ' .
+				Retro_Event::local_date('Y', $start->getTimestamp(), $calendar->timezone);
 		}
 
 		$end = Carbon::createFromTimestamp($this->end > 0 ? $this->end : $timestamp, $calendar->timezone);

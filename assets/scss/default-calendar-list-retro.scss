@@ -1,5 +1,5 @@
 .simcal-default-calendar.simcal-default-calendar-list-retro {
-	/* Shared Retro colors are in default-calendar-retro-common.scss. */
+	/* Shared Retro colors are in default-calendar-retro-common.css. */
 	--simcal-retro-divider: #dedede;
 	--simcal-retro-desc-text: #475569;
 	--simcal-retro-dark: #0f172a;
@@ -22,9 +22,7 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 
-	/* Only a header printed inside the list. The shared Retro bar sits outside
-	   this grid, and these rules would stack its switcher under the title. */
-	.simcal-retro-list > .simcal-retro-header {
+	.simcal-retro-header {
 		column-gap: var(--simcal-retro-rail-gap);
 		display: grid;
 		grid-column: 1 / -1;
@@ -32,7 +30,7 @@
 		margin: 0 0 18px;
 	}
 
-	.simcal-retro-list > .simcal-retro-header .simcal-retro-nav {
+	.simcal-retro-nav {
 		align-items: center;
 		display: flex;
 		gap: 12px;
@@ -44,7 +42,7 @@
 		width: max-content;
 	}
 
-	.simcal-retro-list:has(.simcal-retro-list-compact) > .simcal-retro-header .simcal-retro-nav {
+	.simcal-retro-list:has(.simcal-retro-list-compact) .simcal-retro-nav {
 		grid-column: 1 / -1;
 		transform: none;
 	}
@@ -103,6 +101,10 @@
 		cursor: default;
 		margin: 0;
 		opacity: 0.45;
+	}
+
+	.simcal-retro-loader {
+		grid-column: 1 / -1;
 	}
 
 	.simcal-retro-list-body {

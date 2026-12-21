@@ -7,7 +7,6 @@
 namespace SimpleCalendar;
 
 use SimpleCalendar\Abstracts\Calendar_View;
-use SimpleCalendar\Calendars\Default_Calendar;
 
 if (!defined('ABSPATH')) {
 	exit();
@@ -791,17 +790,14 @@ class Assets
 		$view = simcal_get_calendar_view($id);
 
 		if ($view instanceof Calendar_View) {
-			$type = $view->get_type();
-			$names[] = $view->get_parent() . '-' . $type;
-			if ('default-calendar' === $view->get_parent() && 'retro' === $type) {
-				$names[] = 'default-calendar-' . Default_Calendar::retro_requested_pane($id);
-			}
+			$names[] = $view->get_parent() . '-' . $view->get_type();
 			if (
 				'default-calendar' === $view->get_parent() &&
-				'grid' === $type &&
+				('grid' === $view->get_type() || 'grid-retro' === $view->get_type()) &&
 				'yes' === get_post_meta($id, '_default_calendar_grid_desktop_list_mobile', true)
 			) {
-				$names[] = 'default-calendar-list';
+				// Grid Classic → List Classic, Grid Retro → List Retro.
+				$names[] = 'grid-retro' === $view->get_type() ? 'default-calendar-list-retro' : 'default-calendar-list';
 			}
 
 			return $names;

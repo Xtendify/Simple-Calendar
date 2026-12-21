@@ -214,10 +214,11 @@ class Settings implements Meta_Box
    	foreach ($calendar_views as $calendar => $views) {
 
    		$calendar_type_view = isset($calendar_view[$calendar]) ? $calendar_view[$calendar] : '';
-   		// Preselect Retro only for a new post. An existing calendar with no saved
-   		// view keeps Grid, so Update does not change its appearance.
-   		if ('' === $calendar_type_view && isset($views['retro']) && 'auto-draft' === $post->post_status) {
-   			$calendar_type_view = 'retro';
+   		// Grid Retro is the first option, so an unselected list still posts it.
+   		// Preselect it only for a new post. An existing calendar with no saved
+   		// view keeps Grid Classic, so Update does not change its appearance.
+   		if ('' === $calendar_type_view && isset($views['grid-retro']) && 'auto-draft' === $post->post_status) {
+   			$calendar_type_view = 'grid-retro';
    		} elseif ('' === $calendar_type_view && isset($views['grid'])) {
    			$calendar_type_view = 'grid';
    		}
