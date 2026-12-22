@@ -176,11 +176,31 @@ final class Plugin
 		// Add Widgets.
 		new Widgets();
 
+		// Elementor widget, when Elementor is active.
+		$this->load_elementor();
+
 		// Keep add-on license statuses in sync with the store (front end too, so cron runs it).
 		new License_Manager();
 
 		// Deprecated functions for backwards compatibility.
 		include_once 'functions/deprecated.php';
+	}
+
+	/**
+	 * Load the Elementor integration after Elementor is available.
+	 *
+	 * @since 3.6.0
+	 */
+	private function load_elementor()
+	{
+		if (did_action('elementor/loaded')) {
+			new Integrations\Elementor();
+			return;
+		}
+
+		add_action('elementor/loaded', function () {
+			new Integrations\Elementor();
+		});
 	}
 
 	/**
