@@ -135,6 +135,11 @@ class Assets
 			$load_assets = true;
 		}
 
+		// Elementor preview can insert a calendar before the page is saved.
+		if (!$load_assets && Integrations\Elementor::is_preview()) {
+			$load_assets = true;
+		}
+
 		if (is_singular() && !$load_assets) {
 			global $post;
 			// Check for all registered shortcodes in post content
@@ -267,12 +272,16 @@ class Assets
 				if (is_string($content) && (strpos($content, '{') === 0 || strpos($content, '[') === 0)) {
 					$decoded = json_decode($content, true);
 					// Check for JSON decode errors
-					if (
-						json_last_error() === JSON_ERROR_NONE &&
-						is_array($decoded) &&
-						$this->search_shortcode_in_array($decoded, $shortcodes)
-					) {
-						return true;
+					if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+						if ($this->search_shortcode_in_array($decoded, $shortcodes)) {
+							return true;
+						}
+						if (
+							'_elementor_data' === $field &&
+							Integrations\Elementor::data_has_calendar_widget($decoded)
+						) {
+							return true;
+						}
 					}
 				}
 				// For regular content, check all shortcodes
@@ -587,9 +596,14 @@ class Assets
 					$content = get_post_meta($post->ID, $field, true);
 					if (is_string($content)) {
 						$ids = array_merge($ids, $this->calendar_ids_in_content($content, $unknown));
+						if ('_elementor_data' === $field) {
+							$ids = array_merge($ids, Integrations\Elementor::calendar_ids_from_data($content, $unknown));
+						}
 					} elseif (!empty($content) && $this->content_has_calendar_shortcode($content, $shortcodes)) {
 						// Array/object builder meta: presence known, calendar id is not.
 						$unknown = true;
+					} elseif ('_elementor_data' === $field && Integrations\Elementor::data_has_calendar_widget($content)) {
+						$ids = array_merge($ids, Integrations\Elementor::calendar_ids_from_data($content, $unknown));
 					}
 				}
 
@@ -600,6 +614,11 @@ class Assets
 		}
 
 		if ($this->theme_mods_have_calendar_shortcode($shortcodes)) {
+			$unknown = true;
+		}
+
+		// Preview can switch calendars before the new view assets would be detected.
+		if (Integrations\Elementor::is_preview()) {
 			$unknown = true;
 		}
 
