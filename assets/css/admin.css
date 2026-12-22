@@ -556,6 +556,20 @@ td:has(.simcal-field-bool > input[data-sc-locked='yes']) > .description::before 
 	margin: 0 10px 10px;
 }
 
+.simcal-event-template-help {
+	margin: 8px 0 12px;
+}
+
+.simcal-block-editor-clear-cache {
+	margin: 10px 0 0;
+	text-align: center;
+}
+
+.simcal-block-editor-clear-cache #simcal-clear-cache {
+	float: none;
+	margin: 0;
+}
+
 #simcal-get-shortcode .inside {
 	padding: 5px 15px 10px;
 	text-align: center;

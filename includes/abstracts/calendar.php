@@ -480,6 +480,8 @@ abstract class Calendar
 			$template = isset($this->post->post_content) ? $this->post->post_content : '';
 		}
 
+		$template = simcal_normalize_event_template($template);
+
 		// TODO: Removed wpautop() call.
 
 		$event_formatting = get_post_meta($this->id, '_event_formatting', true);

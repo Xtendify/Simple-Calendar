@@ -38,6 +38,10 @@ class Post_Types
 		add_filter('the_content', [$this, 'filter_post_content'], 100);
 		// Delete calendar transients and notices upon post deletion.
 		add_action('before_delete_post', [$this, 'upon_deletion'], 10, 1);
+		// Keep stored event templates as HTML when a calendar is saved in the block editor.
+		add_filter('wp_insert_post_data', [__CLASS__, 'normalize_calendar_post_content'], 10, 2);
+		// Calendar posts were not previously part of the REST API.
+		add_filter('rest_pre_dispatch', [$this, 'restrict_calendar_rest_access'], 10, 3);
 	}
 
 	/**
@@ -147,6 +151,7 @@ class Post_Types
 				'show_in_nav_menus' => true,
 				'show_tagcloud' => false,
 				'show_ui' => true,
+				'show_in_rest' => true,
 			];
 
 			register_taxonomy('calendar_category', ['calendar'], $args);
@@ -295,6 +300,7 @@ class Post_Types
 				'show_in_admin_bar' => true,
 				'show_in_menu' => true,
 				'show_in_nav_menus' => true,
+				'show_in_rest' => true,
 				'show_ui' => true,
 				'supports' => ['title', 'editor'],
 				'taxonomies' => ['calendar_category', 'calendar_feed', 'calendar_type'],
@@ -377,6 +383,60 @@ class Post_Types
 
 		flush_rewrite_rules(false);
 		update_option('simple-calendar_flush_rewrite_sc_event', '2');
+	}
+
+	/**
+	 * Convert block editor markup in calendar content to HTML before saving.
+	 *
+	 * @since  4.5.0
+	 *
+	 * @param  array $data    Sanitized post data.
+	 * @param  array $postarr Raw post data.
+	 *
+	 * @return array
+	 */
+	public static function normalize_calendar_post_content($data, $postarr)
+	{
+		if (empty($data['post_type']) || 'calendar' !== $data['post_type']) {
+			return $data;
+		}
+
+		if (isset($data['post_content'])) {
+			$data['post_content'] = simcal_normalize_event_template($data['post_content']);
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Keep calendar REST routes available to logged-in editors only.
+	 *
+	 * The block editor loads calendar posts through REST. Public calendar pages
+	 * stay on the normal frontend routes.
+	 *
+	 * @since  4.5.0
+	 *
+	 * @param  mixed            $result  Response to replace the requested version with.
+	 * @param  \WP_REST_Server  $server  Server instance.
+	 * @param  \WP_REST_Request $request Request used to generate the response.
+	 *
+	 * @return mixed
+	 */
+	public function restrict_calendar_rest_access($result, $server, $request)
+	{
+		$route = (string) $request->get_route();
+
+		if (!preg_match('#^/wp/v2/(calendar|calendar_category)(/|$)#', $route)) {
+			return $result;
+		}
+
+		if (is_user_logged_in() && current_user_can('edit_posts')) {
+			return $result;
+		}
+
+		return new \WP_Error('rest_forbidden', __('Sorry, you are not allowed to do that.', 'google-calendar-events'), [
+			'status' => rest_authorization_required_code(),
+		]);
 	}
 
 	/**

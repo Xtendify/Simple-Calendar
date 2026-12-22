@@ -72,6 +72,12 @@ class Settings implements Meta_Box
 		$connect_url = admin_url('edit.php?post_type=calendar&page=simple-calendar_settings');
 		?>
 		<div class="simcal-panels-wrap">
+			<p class="simcal-event-template-help">
+				<?php esc_html_e(
+    	'The editor above is the event template. Use template tags such as [title], [when], and [location] to choose what each event displays.',
+    	'google-calendar-events',
+    ); ?>
+			</p>
 
 			<span class="simcal-box-handle">
 				<?php self::settings_handle($post); ?>

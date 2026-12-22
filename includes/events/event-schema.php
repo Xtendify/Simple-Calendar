@@ -285,6 +285,8 @@ class Event_Schema
 			}
 		}
 
+		$template = simcal_normalize_event_template($template);
+
 		if ('' === $template) {
 			return false;
 		}
