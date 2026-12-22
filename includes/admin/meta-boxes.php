@@ -176,6 +176,12 @@ class Meta_Boxes
 			return;
 		}
 
+		// The block editor saves post content over REST. Meta boxes are saved in a
+		// separate request that includes the settings fields.
+		if (defined('REST_REQUEST') && REST_REQUEST) {
+			return;
+		}
+
 		// Check the nonce.
 		if (empty($_POST['simcal_meta_nonce']) || !wp_verify_nonce($_POST['simcal_meta_nonce'], 'simcal_save_data')) {
 			return;

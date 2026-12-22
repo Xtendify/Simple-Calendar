@@ -159,17 +159,57 @@
 
 		// Move the into the Meta Box header handle.
 		$(simCalBoxHandle).appendTo(boxHandle);
-		$(function () {
-			// Prevent inputs in meta box headings opening/closing contents.
-			$(boxHandle).unbind('click.postboxes');
-			calendarSettings.on('click', 'h3.hndle', function (event) {
-				// If the user clicks on some form input inside the h3 the box should not be toggled.
-				if ($(event.target).filter('input, option, label, select').length) {
+
+		function calendarSettingsHandleIsControl(target) {
+			return $(target).closest('.simcal-box-handle').length > 0;
+		}
+
+		function bindCalendarSettingsHandleToggle() {
+			// WordPress 7 uses h2.hndle. Gutenberg also rebinds click.postboxes
+			// after the editor is ready, which would collapse the box when a
+			// header select is opened.
+			calendarSettings.find('.hndle').off('click.postboxes');
+			calendarSettings.off('click.simcalSettingsHandle', '.hndle');
+			calendarSettings.on('click.simcalSettingsHandle', '.hndle', function (event) {
+				// Header selects, labels, and inputs must not toggle the metabox.
+				if (calendarSettingsHandleIsControl(event.target)) {
 					return;
 				}
 				calendarSettings.toggleClass('closed');
 			});
+		}
+
+		// Keep header control clicks from reaching the postbox toggle handler.
+		calendarSettings.on('mousedown click', '.simcal-box-handle', function (event) {
+			event.stopPropagation();
 		});
+
+		$(function () {
+			bindCalendarSettingsHandleToggle();
+		});
+
+		// Gutenberg binds postbox toggles after the editor is ready.
+		if (calendarSettings.length && window.wp && wp.data && typeof wp.data.subscribe === 'function') {
+			var simcalMetaBoxesBound = false;
+			var unsubscribeSimcalMetaBoxes = wp.data.subscribe(function () {
+				if (simcalMetaBoxesBound) {
+					return;
+				}
+
+				var editPost = wp.data.select('core/edit-post');
+				if (
+					!editPost ||
+					typeof editPost.areMetaBoxesInitialized !== 'function' ||
+					!editPost.areMetaBoxesInitialized()
+				) {
+					return;
+				}
+
+				bindCalendarSettingsHandleToggle();
+				simcalMetaBoxesBound = true;
+				unsubscribeSimcalMetaBoxes();
+			});
+		}
 
 		// Tabbed Panels in Settings Meta Box.
 		$(document.body)
@@ -570,7 +610,7 @@
 		 * ==== */
 
 		// Clear cache buttons.
-		$('#simcal-clear-cache').on('click', function (e) {
+		$(document).on('click', '#simcal-clear-cache', function (e) {
 			e.preventDefault();
 
 			var spinner = $(this).find('i');
