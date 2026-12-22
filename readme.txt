@@ -220,6 +220,10 @@ We'd love your help! Here's a few things you can do:
 
 == Changelog ==
 
+= 4.4.0 =
+* Dev: Added a new Retro calendar view with a redesigned grid and list layout, including event cards, details, and month navigation.
+* Dev: Added a view switcher on the calendar front end so visitors can change between Grid View and List View. This switcher works with the Retro design.
+
 = 4.3.5 =
 * Dev: Admin notice for sites running PHP below 8.3, ahead of PHP 8.3 becoming the minimum required version in January 2027.
 * Fix: Monthly List View headings now display the viewed month instead of individual event dates.
