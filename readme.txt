@@ -2,7 +2,7 @@
 Contributors: simplecalendar, rosinghal, pderksen, nickyoung87, nekojira, rosshanney
 Tags: google calendar, outlook, ical, events, add to calendar
 Requires at least: 5.3
-Requires PHP: 8.1
+Requires PHP: 8.3
 Tested up to: 7.1
 Stable tag: PACKAGE_VERSION
 License: GPLv2 or later
@@ -220,7 +220,7 @@ We'd love your help! Here's a few things you can do:
 
 == Changelog ==
 
-= 4.4.0 =
+= 5.5.0 =
 * Dev: Added a new Retro calendar view with a redesigned grid and list layout, including event cards, details, and month navigation.
 * Dev: Added a view switcher on the calendar front end so visitors can change between Grid View and List View. This switcher works with the Retro design.
 
