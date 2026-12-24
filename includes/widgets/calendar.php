@@ -77,8 +77,9 @@ class Calendar extends \WP_Widget implements Widget
 
 		if (!empty($instance['title'])) {
 			$title = apply_filters('widget_title', $instance['title'], $instance, $this->id_base);
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- before/after_title from theme; title escaped below.
-			echo $args['before_title'] . esc_html($title) . $args['after_title'];
+			// Allow theme filters (e.g. Vertex s5_widget_h3_first) to wrap titles in safe markup.
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- before/after_title from theme; title via wp_kses_post.
+			echo $args['before_title'] . wp_kses_post($title) . $args['after_title'];
 		}
 
 		$id = isset($instance['calendar_id']) ? absint($instance['calendar_id']) : 0;
