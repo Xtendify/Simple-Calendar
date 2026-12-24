@@ -223,6 +223,11 @@ We'd love your help! Here's a few things you can do:
 = 5.5.0 =
 * Dev: Added a new Retro calendar view with a redesigned grid and list layout, including event cards, details, and month navigation.
 * Dev: Added a view switcher on the calendar front end so visitors can change between Grid View and List View. This switcher works with the Retro design.
+* Dev: Updates the plugin's short description.
+* Dev: Fixed raw HTML rendering in checkbox field labels.
+* Dev: Fixed incorrect daily List View headings when navigating through multi-day events and empty days.
+* Dev: Fixed widget title HTML escaping to support safe theme-added markup while preserving security.
+* Dev: Enhanced Event structured data in List View with improved event details, virtual event support, organizer information, and ticket metadata.
 
 = 4.3.5 =
 * Dev: Admin notice for sites running PHP below 8.3, ahead of PHP 8.3 becoming the minimum required version in January 2027.
