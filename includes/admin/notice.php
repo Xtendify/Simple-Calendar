@@ -136,7 +136,7 @@ class Notice
 			if (!empty($notice['post'])) {
 				$this->post = is_array($notice['post']) ? array_map('intval', $notice['post']) : [intval($notice['post'])];
 			}
-			if (!empty($notice['dismissible'])) {
+			if (isset($notice['dismissible'])) {
 				$this->dismissible = $notice['dismissible'] === false ? false : true;
 			}
 			if (!empty($notice['visible'])) {

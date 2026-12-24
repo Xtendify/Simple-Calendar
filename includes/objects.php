@@ -83,7 +83,9 @@ class Objects
 			'simcal_get_calendar_types',
 			function ($calendar_types) {
 				return array_merge($calendar_types, [
-					'default-calendar' => ['grid', 'list'],
+					// grid-retro and list-retro are panes inside Retro. They stay
+					// registered so their Ajax handlers load. They are not settings options.
+					'default-calendar' => ['grid', 'list', 'grid-retro', 'list-retro', 'retro'],
 				]);
 			},
 			10,

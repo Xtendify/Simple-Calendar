@@ -129,6 +129,10 @@ class Event_Builder
 				// A string with the raw event link URL.
 				'add-to-gcal-link',
 				// Link for viewers to add to their GCals.
+				'event-dropdown-menu',
+				// List Retro: three-dot event dropdown menu. Other views print nothing.
+				'time-location',
+				// Retro: date, time, and location with icons. Other views print nothing.
 
 				'calendar',
 				// The title of the source calendar.
@@ -388,6 +392,12 @@ class Event_Builder
 						return $this->make_link($tag, $url, $content, $attr);
 					}
 					break;
+
+				case 'event-dropdown-menu':
+					return $this->get_event_dropdown_menu($calendar, $event);
+
+				case 'time-location':
+					return $this->get_time_location($calendar, $event);
 
 				case 'calendar':
 				case 'feed-title':
@@ -745,7 +755,10 @@ class Event_Builder
 				$description = wp_kses_post($description);
 			} elseif ($allow_md) {
 				$markdown = new Parsedown();
-				$description = $markdown->text(wp_strip_all_tags($description));
+				// Safe mode neutralizes unsafe URL schemes (e.g. javascript:) in links and images.
+				$markdown->setSafeMode(true);
+				// Defense in depth: also filter the rendered HTML through the post allow-list.
+				$description = wp_kses_post($markdown->text(wp_strip_all_tags($description)));
 			}
 		} else {
 			$description = wpautop($description);
@@ -1212,32 +1225,95 @@ class Event_Builder
 				// show/hide attendee photo
 				'email' => 'hide',
 				// show/hide attendee email address
+				'name' => 'show',
+				// show/hide organizer name
 			],
 			(array) shortcode_parse_atts($attr),
 		);
 
-		// An event source does not have to supply a photo, and the organizer
-		// details come from the calendar feed, so escape them on the way out.
+		// The organizer details come from the calendar feed, so escape them on the way out.
+		$email = !empty($organizer['email']) ? $organizer['email'] : '';
+		$name = !empty($organizer['name']) ? $organizer['name'] : '';
+		// The Pro add-on stores the email address as the name when the source has no display name.
+		$has_name = '' !== $name && 0 !== strcasecmp($name, $email);
+		// Print the name when it is available. The address stands in only when the template says email="show".
+		$display_name = $has_name ? $name : ('show' == $attr['email'] ? $email : '');
+		$show_name = '' !== $display_name && 'hide' != $attr['name'];
+		$show_email = '' !== $email && 'show' == $attr['email'];
+
 		$photo =
 			'hide' != $attr['photo'] && !empty($organizer['photo'])
-				? '<img class="avatar avatar-128 photo" src="' . esc_url($organizer['photo']) . '" itemprop="image"  />'
+				? '<img class="avatar avatar-128 photo" src="' . esc_url($organizer['photo']) . '" alt="" itemprop="image" />'
 				: '';
-		$organizer_name = !empty($organizer['name']) ? $organizer['name'] : '';
-		$organizer_html = $photo . '<span itemprop="name">' . esc_html($organizer_name) . '</span>';
+		// A hidden real name stays in microdata. Event_Schema already emits the organizer name when this tag has none.
+		$name_html = '';
+		if ($show_name) {
+			$name_html = '<span itemprop="name">' . esc_html($display_name) . '</span>';
+		} elseif ($has_name) {
+			$name_html = '<meta itemprop="name" content="' . esc_attr($name) . '" />';
+		}
+		$organizer_html = $photo . $name_html;
 
-		if (!empty($organizer['email']) && 'show' == $attr['email']) {
-			// See the attendee branch: the href must be an argument, because esc_url
-			// can introduce a % that would be read as a format specifier.
-			$organizer_html = sprintf(
-				'<a href="%s" itemprop="email">%s</a>',
-				esc_url('mailto:' . $organizer['email']),
-				$organizer_html,
-			);
+		if ($show_email) {
+			// With no visible name, the email address is the link text.
+			if (!$show_name) {
+				$organizer_html .= '<span>' . esc_html($email) . '</span>';
+			}
+
+			// Concatenate rather than sprintf: esc_url can introduce a % that would be read as a format specifier.
+			$organizer_html =
+				'<a href="' . esc_url('mailto:' . $email) . '" itemprop="email">' . $organizer_html . '</a>';
 		}
 
 		return '<div class="simcal-organizer" itemprop="organizer" itemscope itemtype="https://schema.org/Person">' .
 			$organizer_html .
 			'</div>';
+	}
+
+	/**
+	 * Three-dot event dropdown menu for List Retro.
+	 *
+	 * Grid Retro and List Retro on one calendar share the event template.
+	 * Anywhere but List Retro the tag adds nothing, so the editor notice
+	 * does not appear in the desktop bubble.
+	 *
+	 * @param Calendar $calendar
+	 * @param Event    $event
+	 *
+	 * @return string
+	 */
+	private function get_event_dropdown_menu(Calendar $calendar, Event $event)
+	{
+		$view = $calendar->view;
+		if (is_object($view) && method_exists($view, 'get_type') && 'list-retro' === $view->get_type()) {
+			return \SimpleCalendar\Calendars\Views\Retro_Event::menu_html($calendar, $event);
+		}
+
+		return '';
+	}
+
+	/**
+	 * Date, time, and location row for the Retro view.
+	 *
+	 * Classic views print nothing, so a template written for Retro does not
+	 * show visitors extra text when the calendar is switched back to Grid or List.
+	 * A Retro pane reports its own view while it prints, so the Retro flag
+	 * counts as the Retro view too.
+	 *
+	 * @param Calendar $calendar
+	 * @param Event    $event
+	 *
+	 * @return string
+	 */
+	private function get_time_location(Calendar $calendar, Event $event)
+	{
+		$view = $calendar->view;
+		$type = is_object($view) && method_exists($view, 'get_type') ? $view->get_type() : '';
+		if ('retro' === $type || !empty($calendar->rendering_retro)) {
+			return \SimpleCalendar\Calendars\Views\Retro_Event::time_location_html($calendar, $event);
+		}
+
+		return '';
 	}
 
 	/**

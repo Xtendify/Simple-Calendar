@@ -86,6 +86,53 @@ class Default_Calendar_Admin
 			</thead>
 			<tbody class="simcal-panel-section">
 
+			<tr class="simcal-panel-field simcal-default-calendar-retro" style="display: none;">
+				<th><?php esc_html_e('Visitor view switcher', 'google-calendar-events'); ?></th>
+				<td>
+					<p class="description">
+						<?php esc_html_e(
+      	'Visitors can switch this calendar between its grid and list from a dropdown in the header. It opens on the grid.',
+      	'google-calendar-events',
+      ); ?>
+					</p>
+				</td>
+			</tr>
+			<tr class="simcal-panel-field simcal-default-calendar-retro" style="display: none;">
+				<th><label for="_default_calendar_retro_header_bg"><?php esc_html_e(
+    	'Header Background',
+    	'google-calendar-events',
+    ); ?></label></th>
+				<td>
+					<?php
+     $header_bg = get_post_meta($post_id, '_default_calendar_retro_header_bg', true);
+     $header_bg_color = sanitize_hex_color(
+     	(string) get_post_meta($post_id, '_default_calendar_retro_header_bg_color', true),
+     );
+
+     simcal_print_field([
+     	'type' => 'checkbox',
+     	'name' => '_default_calendar_retro_header_bg',
+     	'id' => '_default_calendar_retro_header_bg',
+     	'tooltip' => __(
+     		'Add a background color to the calendar header that holds the month navigation and the view switcher.',
+     		'google-calendar-events',
+     	),
+     	'value' => 'yes' == $header_bg ? 'yes' : 'no',
+     ]);
+     ?>
+					<span id="simcal-retro-header-bg-color" style="<?php echo 'yes' == $header_bg ? '' : 'display: none;'; ?>">
+						<?php simcal_print_field([
+      	'type' => 'standard',
+      	'subtype' => 'color-picker',
+      	'name' => '_default_calendar_retro_header_bg_color',
+      	'id' => '_default_calendar_retro_header_bg_color',
+      	'value' => $header_bg_color
+      		? $header_bg_color
+      		: \SimpleCalendar\Calendars\Default_Calendar::RETRO_HEADER_BG_DEFAULT,
+      ]); ?>
+					</span>
+				</td>
+			</tr>
 			<tr class="simcal-panel-field simcal-default-calendar-grid" style="display: none;">
 				<th><label for="_default_calendar_event_bubbles_action"><?php esc_html_e(
     	'Event Bubbles',
@@ -155,7 +202,29 @@ class Default_Calendar_Admin
      ?>
 				</td>
 			</tr>
-			<tr class="simcal-panel-field simcal-default-calendar-grid" style="display: none;">
+			<tr class="simcal-panel-field simcal-default-calendar-grid-retro" style="display: none;">
+				<th><label for="_default_calendar_hide_grid_event_time"><?php _e(
+    	'Hide Event Time',
+    	'google-calendar-events',
+    ); ?></label></th>
+				<td>
+					<?php
+     $hide_event_time = get_post_meta($post_id, '_default_calendar_hide_grid_event_time', true);
+
+     simcal_print_field([
+     	'type' => 'checkbox',
+     	'name' => '_default_calendar_hide_grid_event_time',
+     	'id' => '_default_calendar_hide_grid_event_time',
+     	'tooltip' => __(
+     		'Hide the time on each Retro grid event card. The event title stays visible.',
+     		'google-calendar-events',
+     	),
+     	'value' => 'yes' == $hide_event_time ? 'yes' : 'no',
+     ]);
+     ?>
+				</td>
+			</tr>
+			<tr class="simcal-panel-field simcal-default-calendar-grid simcal-default-calendar-responsive" style="display: none;">
 				<th><label for="_default_calendar_grid_desktop_list_mobile"><?php esc_html_e(
     	'Switch to List View on Mobile',
     	'google-calendar-events',
@@ -169,7 +238,7 @@ class Default_Calendar_Admin
      	'name' => '_default_calendar_grid_desktop_list_mobile',
      	'id' => '_default_calendar_grid_desktop_list_mobile',
      	'tooltip' => __(
-     		'Show the calendar grid on desktop and the list view on mobile (screens narrower than 768px).',
+     		'Show the calendar grid on desktop and a list view on mobile (screens narrower than 768px).',
      		'google-calendar-events',
      	),
      	'value' => 'yes' == $grid_desktop_list_mobile ? 'yes' : 'no',
@@ -214,7 +283,7 @@ class Default_Calendar_Admin
      ?>
 				</td>
 			</tr>
-			<tr class="simcal-panel-field simcal-default-calendar-list" style="display: none;">
+			<tr class="simcal-panel-field simcal-default-calendar-list simcal-default-calendar-list-header-row" style="display: none;">
 				<th><label for="_default_calendar_list_header"><?php esc_html_e(
     	'Hide Header',
     	'google-calendar-events',
@@ -487,6 +556,22 @@ class Default_Calendar_Admin
 			? max(absint($_POST['_default_calendar_trim_titles_chars']), 1)
 			: 20;
 		update_post_meta($post_id, '_default_calendar_trim_titles_chars', $chars);
+
+		// Hide the time on Grid Retro event cards.
+		$hide_event_time = isset($_POST['_default_calendar_hide_grid_event_time']) ? 'yes' : 'no';
+		update_post_meta($post_id, '_default_calendar_hide_grid_event_time', $hide_event_time);
+
+		// Retro header background: on or off, and the color to use.
+		$header_bg = isset($_POST['_default_calendar_retro_header_bg']) ? 'yes' : 'no';
+		update_post_meta($post_id, '_default_calendar_retro_header_bg', $header_bg);
+		$header_bg_color = isset($_POST['_default_calendar_retro_header_bg_color'])
+			? sanitize_hex_color(wp_unslash($_POST['_default_calendar_retro_header_bg_color']))
+			: '';
+		update_post_meta(
+			$post_id,
+			'_default_calendar_retro_header_bg_color',
+			$header_bg_color ? $header_bg_color : \SimpleCalendar\Calendars\Default_Calendar::RETRO_HEADER_BG_DEFAULT,
+		);
 
 		// Grid on desktop, list on mobile.
 		$responsive = isset($_POST['_default_calendar_grid_desktop_list_mobile']) ? 'yes' : 'no';

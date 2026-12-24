@@ -140,7 +140,7 @@ class Default_Calendar_List implements Calendar_View
 	{
 		return [
 			'simcal-qtip' => [
-				'src' => SIMPLE_CALENDAR_ASSETS . 'generated/vendor/qtip.min.js',
+				'src' => SIMPLE_CALENDAR_ASSETS . 'generated/vendor/jquery.qtip.min.js',
 				'deps' => ['jquery'],
 				'in_footer' => true,
 			],
@@ -167,13 +167,18 @@ class Default_Calendar_List implements Calendar_View
 	public function styles()
 	{
 		return [
+			'simcal-qtip' => [
+				'src' => SIMPLE_CALENDAR_ASSETS . 'generated/vendor/jquery.qtip.min.css',
+				'media' => 'all',
+			],
 			'simcal-default-calendar-common' => [
 				'src' => SIMPLE_CALENDAR_ASSETS . 'generated/default-calendar-common.min.css',
+				'deps' => ['simcal-qtip'],
 				'media' => 'all',
 			],
 			'simcal-default-calendar-list' => [
 				'src' => SIMPLE_CALENDAR_ASSETS . 'generated/default-calendar-list.min.css',
-				'deps' => ['simcal-default-calendar-common'],
+				'deps' => ['simcal-qtip', 'simcal-default-calendar-common'],
 				'media' => 'all',
 			],
 		];
@@ -243,6 +248,9 @@ class Default_Calendar_List implements Calendar_View
 				echo ' aria-label="' . esc_attr__('Next', 'google-calendar-events') . '">';
 				echo "\t\t\t" . '<i class="simcal-icon-right" aria-hidden="true"></i>' . "\n";
 				echo "\t\t" . '</button>' . "\n";
+				echo "\t\t" .
+					'<span class="simcal-ajax-loader simcal-ajax-loader-inline" style="display: none;" aria-hidden="true"><i class="simcal-icon-spinner simcal-icon-spin"></i></span>' .
+					"\n";
 				echo "\t" . '</div>' . "\n";
 
 				echo '</nav>' . "\n";
@@ -251,7 +259,10 @@ class Default_Calendar_List implements Calendar_View
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- draw_list() escapes at the leaf nodes.
 			echo $this->draw_list($calendar->start);
 
-			echo '<div class="simcal-ajax-loader simcal-spinner-top" style="display: none;"><i class="simcal-icon-spinner simcal-icon-spin"></i></div>';
+			// Header is hidden, so the loader stays with the list body.
+			if ($hide_header || $static_calendar) {
+				echo '<div class="simcal-ajax-loader simcal-spinner-top" style="display: none;"><i class="simcal-icon-spinner simcal-icon-spin"></i></div>';
+			}
 
 			echo '</div>';
 
@@ -420,12 +431,29 @@ class Default_Calendar_List implements Calendar_View
 		$date_format = $this->calendar->date_format;
 		$date_order = simcal_get_date_format_order($date_format);
 
-		if ($this->first_event !== 0) {
-			$start = Carbon::createFromTimestamp($this->first_event, $calendar->timezone);
-		}
+		if ('monthly' == $calendar->group_type || 'weekly' == $calendar->group_type || 'daily' == $calendar->group_type) {
+			// Use the displayed period window, not the events it contains.
+			$start = Carbon::createFromTimestamp($this->start, $calendar->timezone)->startOfDay();
+			$end = Carbon::createFromTimestamp($this->end, $calendar->timezone)->startOfDay();
 
-		if ($this->last_event !== 0) {
-			$end = Carbon::createFromTimestamp($this->last_event, $calendar->timezone);
+			if ('weekly' == $calendar->group_type || ('daily' == $calendar->group_type && !$start->isSameDay($end))) {
+				// Day range required — month/year formatters alone are ambiguous for week/multi-day nav.
+				$st = strtotime($start->toDateTimeString());
+				$et = strtotime($end->toDateTimeString());
+
+				return [
+					'small' => date_i18n('M j, Y', $st) . ' - ' . date_i18n('M j, Y', $et),
+					'large' => date_i18n($calendar->date_format, $st) . ' - ' . date_i18n($calendar->date_format, $et),
+				];
+			}
+		} else {
+			if ($this->first_event !== 0) {
+				$start = Carbon::createFromTimestamp($this->first_event, $calendar->timezone);
+			}
+
+			if ($this->last_event !== 0) {
+				$end = Carbon::createFromTimestamp($this->last_event, $calendar->timezone);
+			}
 		}
 
 		$st = strtotime($start->toDateTimeString());
@@ -477,7 +505,8 @@ class Default_Calendar_List implements Calendar_View
 				}
 			}
 		} else {
-			$large = $small = gmdate('Y', $st) . ' - ' . gmdate('Y', $et);
+			$large = date_i18n('F Y', $st) . ' - ' . date_i18n('F Y', $et);
+			$small = date_i18n('M Y', $st) . ' - ' . date_i18n('M Y', $et);
 		}
 
 		return [
