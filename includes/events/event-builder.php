@@ -1261,8 +1261,7 @@ class Event_Builder
 			}
 
 			// Concatenate rather than sprintf: esc_url can introduce a % that would be read as a format specifier.
-			$organizer_html =
-				'<a href="' . esc_url('mailto:' . $email) . '" itemprop="email">' . $organizer_html . '</a>';
+			$organizer_html = '<a href="' . esc_url('mailto:' . $email) . '" itemprop="email">' . $organizer_html . '</a>';
 		}
 
 		return '<div class="simcal-organizer" itemprop="organizer" itemscope itemtype="https://schema.org/Person">' .
