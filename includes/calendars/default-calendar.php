@@ -155,7 +155,7 @@ class Default_Calendar extends Calendar
 		$this->views = apply_filters('simcal_default_calendar_views', [
 			'grid' => __('Grid', 'google-calendar-events'),
 			'list' => __('List', 'google-calendar-events'),
-			'retro' => __('Retro(Beta)', 'google-calendar-events'),
+			'retro' => __('Retro (beta)', 'google-calendar-events'),
 		]);
 
 		parent::__construct($calendar);
