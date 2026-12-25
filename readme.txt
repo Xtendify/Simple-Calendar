@@ -220,7 +220,7 @@ We'd love your help! Here's a few things you can do:
 
 == Changelog ==
 
-= 5.5.0 =
+= 5.0.0 =
 * Dev: Added a new Retro calendar view with a redesigned grid and list layout, including event cards, details, and month navigation.
 * Dev: Added a view switcher on the calendar front end so visitors can change between Grid View and List View. This switcher works with the Retro design.
 * Dev: Updates the plugin's short description.
