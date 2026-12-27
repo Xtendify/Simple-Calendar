@@ -180,6 +180,10 @@ class Google extends Feed
 				$owns_lock = simcal_feed_lock_acquire($transient_key);
 			} else {
 				$calendar = simcal_feed_cache_get_or_wait($transient_key, 5, $owns_lock);
+				// Another request still holds the fetch lock. Don't send a second Google call.
+				if (!is_array($calendar) && !$owns_lock) {
+					return [];
+				}
 			}
 		} else {
 			$calendar = $force_refresh ? false : get_transient($transient_key);
@@ -479,13 +483,23 @@ class Google extends Feed
 				}
 			} else {
 				$error = '' !== $error ? $error : __('Unable to fetch calendar events.', 'google-calendar-events');
-				set_transient($transient_key, ['error' => $error], simcal_feed_error_cache_ttl());
-				if ($owns_lock) {
-					simcal_feed_lock_release($transient_key);
-					$owns_lock = false;
-				}
+				$kept = $this->calendar_from_kept_cache($transient_key);
+				if (is_array($kept)) {
+					// A failed refresh must not replace a good feed. Visitors keep seeing the cached events.
+					$calendar = $kept;
+					if ($owns_lock) {
+						simcal_feed_lock_release($transient_key);
+						$owns_lock = false;
+					}
+				} else {
+					set_transient($transient_key, ['error' => $error], simcal_feed_error_cache_ttl());
+					if ($owns_lock) {
+						simcal_feed_lock_release($transient_key);
+						$owns_lock = false;
+					}
 
-				return $this->events_error_message($error);
+					return $this->events_error_message($error);
+				}
 			}
 		}
 
@@ -689,6 +703,32 @@ class Google extends Feed
 		}
 
 		return false;
+	}
+
+	/**
+	 * Keep the saved Google feed when a refresh cannot reach the source.
+	 *
+	 * The editor who asked for the refresh sees the same events as visitors,
+	 * plus a notice that the source was left unchanged.
+	 *
+	 * @since 4.3.6
+	 *
+	 * @param  string $transient_key Feed transient key.
+	 * @return array|false Cached calendar, or false when there is no good feed.
+	 */
+	protected function calendar_from_kept_cache($transient_key)
+	{
+		$cached = get_transient($transient_key);
+		if (!is_array($cached) || !empty($cached['error']) || !isset($cached['events'])) {
+			return false;
+		}
+
+		$this->cache_refresh_notice = __(
+			'Could not reach the calendar source. The existing cache was kept.',
+			'google-calendar-events',
+		);
+
+		return $cached;
 	}
 
 	/**

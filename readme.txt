@@ -223,6 +223,7 @@ We'd love your help! Here's a few things you can do:
 = 4.3.6 =
 * Fix: Grouped calendars no longer delete child feed caches on every rebuild, and empty groups are cached.
 * Fix: Empty and failed Google Calendar fetches are cached, and concurrent renders wait for an in-flight fetch instead of stampeding the auth proxy.
+* Fix: A failed ?update_cache=true refresh keeps serving the existing Google Calendar events instead of replacing them with the error.
 * Fix: Recurrence masters are fetched only when expanded events include recurring instances.
 
 = 4.3.5 =

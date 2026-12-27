@@ -116,6 +116,10 @@ class Grouped_Calendars extends Feed
 				$owns_lock = simcal_feed_lock_acquire($transient_key);
 			} else {
 				$events = simcal_feed_cache_get_or_wait($transient_key, 5, $owns_lock);
+				// Another request still holds the fetch lock. Don't rebuild the group again.
+				if (!is_array($events) && !$owns_lock) {
+					$events = [];
+				}
 			}
 		} else {
 			$events = $force_refresh ? false : get_transient($transient_key);
@@ -123,11 +127,16 @@ class Grouped_Calendars extends Feed
 
 		if (!is_array($events) && !empty($ids) && is_array($ids)) {
 			$events = [];
+			$child_failed = false;
 
 			foreach ($ids as $priority => $cal_id) {
 				$calendar = simcal_get_calendar(intval($cal_id));
 
 				if ($calendar instanceof Calendar) {
+					if ($calendar->has_errors()) {
+						$child_failed = true;
+					}
+
 					foreach ($calendar->events as $event_group) {
 						foreach ($event_group as $event) {
 							$event->calendar_priority = $priority;
@@ -158,7 +167,9 @@ class Grouped_Calendars extends Feed
 			}
 
 			// Cache empty groups too. empty([]) is true, so a miss must be detected with is_array().
-			set_transient($transient_key, $events, max(absint($this->cache), 1));
+			// A child error must expire with the child error cache, not the full group TTL.
+			$ttl = $child_failed ? simcal_feed_error_cache_ttl() : max(absint($this->cache), 1);
+			set_transient($transient_key, $events, $ttl);
 			if ($owns_lock) {
 				simcal_feed_lock_release($transient_key);
 				$owns_lock = false;

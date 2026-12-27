@@ -854,7 +854,7 @@ function simcal_feed_error_cache_ttl()
 	 *
 	 * @param int $ttl Seconds.
 	 */
-	return absint(apply_filters('simcal_feed_error_cache_ttl', 2 * MINUTE_IN_SECONDS));
+	return max(absint(apply_filters('simcal_feed_error_cache_ttl', 2 * MINUTE_IN_SECONDS)), 1);
 }
 
 /**
@@ -871,7 +871,8 @@ function simcal_feed_error_cache_ttl()
 function simcal_read_transient_uncached($transient_key)
 {
 	if (wp_using_ext_object_cache()) {
-		return get_transient($transient_key);
+		// Force a backend read. Some drop-ins remember misses for the rest of the request.
+		return wp_cache_get($transient_key, 'transient', true);
 	}
 
 	global $wpdb;

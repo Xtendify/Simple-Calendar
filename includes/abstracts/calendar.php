@@ -176,6 +176,18 @@ abstract class Calendar
 	protected $errors = [];
 
 	/**
+	 * Whether the feed reported errors.
+	 *
+	 * @since 4.3.6
+	 *
+	 * @return bool
+	 */
+	public function has_errors()
+	{
+		return !empty($this->errors);
+	}
+
+	/**
 	 * Notice for a forced refresh that left the saved feed in place.
 	 *
 	 * @since 4.3.4
