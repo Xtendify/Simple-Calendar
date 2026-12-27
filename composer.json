@@ -30,7 +30,7 @@
     "ext-iconv": "*",
     "ext-json": "*",
     "ext-mbstring": "*",
-    "composer/installers": "2.3.0",
+    "composer/installers": "2.4.0",
     "google/apiclient": "2.18.3",
     "nesbot/carbon": "^2.73.0",
     "symfony/polyfill-php80": "1.43.0",
