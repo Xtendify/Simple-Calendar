@@ -108,15 +108,24 @@ class Grouped_Calendars extends Feed
 		$ids = $this->calendars_ids;
 		$transient_key = '_simple-calendar_feed_id_' . strval($this->post_id) . '_' . $this->type;
 		$force_refresh = simcal_request_updates_feed_cache();
-		$events = $force_refresh ? false : get_transient($transient_key);
+		$owns_lock = false;
+		$events = false;
 
-		if (empty($events) && !empty($ids) && is_array($ids)) {
+		if (!empty($ids) && is_array($ids)) {
+			if ($force_refresh) {
+				$owns_lock = simcal_feed_lock_acquire($transient_key);
+			} else {
+				$events = simcal_feed_cache_get_or_wait($transient_key, 5, $owns_lock);
+			}
+		} else {
+			$events = $force_refresh ? false : get_transient($transient_key);
+		}
+
+		if (!is_array($events) && !empty($ids) && is_array($ids)) {
 			$events = [];
 
 			foreach ($ids as $priority => $cal_id) {
 				$calendar = simcal_get_calendar(intval($cal_id));
-
-				simcal_delete_feed_transients($cal_id);
 
 				if ($calendar instanceof Calendar) {
 					foreach ($calendar->events as $event_group) {
@@ -136,25 +145,30 @@ class Grouped_Calendars extends Feed
 				}
 			}
 
-			if (!empty($events)) {
-				// Trim events to set the earliest one as specified in feed settings.
-				$earliest_event = intval($this->time_min);
-				if ($earliest_event > 0) {
-					$events = $this->array_filter_key($events, [$this, 'filter_events_before']);
-				}
+			// Trim events to set the earliest one as specified in feed settings.
+			$earliest_event = intval($this->time_min);
+			if ($earliest_event > 0) {
+				$events = $this->array_filter_key($events, [$this, 'filter_events_before']);
+			}
 
-				// Trim events to set the latest one as specified in feed settings.
-				$latest_event = intval($this->time_max);
-				if ($latest_event > 0) {
-					$events = $this->array_filter_key($events, [$this, 'filter_events_after']);
-				}
+			// Trim events to set the latest one as specified in feed settings.
+			$latest_event = intval($this->time_max);
+			if ($latest_event > 0) {
+				$events = $this->array_filter_key($events, [$this, 'filter_events_after']);
+			}
 
-				set_transient($transient_key, $events, max(absint($this->cache), 1));
-			} elseif ($force_refresh) {
-				delete_transient($transient_key);
+			// Cache empty groups too. empty([]) is true, so a miss must be detected with is_array().
+			set_transient($transient_key, $events, max(absint($this->cache), 1));
+			if ($owns_lock) {
+				simcal_feed_lock_release($transient_key);
+				$owns_lock = false;
 			}
 		} elseif ($force_refresh) {
 			delete_transient($transient_key);
+		}
+
+		if ($owns_lock) {
+			simcal_feed_lock_release($transient_key);
 		}
 
 		// A forced refresh with no child calendars leaves $events false. Sorting that fatals.

@@ -220,6 +220,11 @@ We'd love your help! Here's a few things you can do:
 
 == Changelog ==
 
+= 4.3.6 =
+* Fix: Grouped calendars no longer delete child feed caches on every rebuild, and empty groups are cached.
+* Fix: Empty and failed Google Calendar fetches are cached, and concurrent renders wait for an in-flight fetch instead of stampeding the auth proxy.
+* Fix: Recurrence masters are fetched only when expanded events include recurring instances.
+
 = 4.3.5 =
 * Dev: Admin notice for sites running PHP below 8.3, ahead of PHP 8.3 becoming the minimum required version in January 2027.
 * Fix: Monthly List View headings now display the viewed month instead of individual event dates.
