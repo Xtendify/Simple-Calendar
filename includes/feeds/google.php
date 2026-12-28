@@ -182,6 +182,7 @@ class Google extends Feed
 				$calendar = simcal_feed_cache_get_or_wait($transient_key, 5, $owns_lock);
 				// Another request still holds the fetch lock. Don't send a second Google call.
 				if (!is_array($calendar) && !$owns_lock) {
+					$this->fetch_pending = true;
 					return [];
 				}
 			}

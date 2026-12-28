@@ -188,6 +188,27 @@ abstract class Calendar
 	}
 
 	/**
+	 * Whether the feed is still being fetched by another request.
+	 *
+	 * @since 4.3.6
+	 *
+	 * @var bool
+	 */
+	protected $fetch_pending = false;
+
+	/**
+	 * Whether events are missing because another request is still fetching the feed.
+	 *
+	 * @since 4.3.6
+	 *
+	 * @return bool
+	 */
+	public function is_fetch_pending()
+	{
+		return $this->fetch_pending;
+	}
+
+	/**
 	 * Notice for a forced refresh that left the saved feed in place.
 	 *
 	 * @since 4.3.4
@@ -282,6 +303,8 @@ abstract class Calendar
 				if (is_string($feed->cache_refresh_notice) && '' !== $feed->cache_refresh_notice) {
 					$this->cache_refresh_notice = $feed->cache_refresh_notice;
 				}
+
+				$this->fetch_pending = (bool) $feed->fetch_pending;
 
 				if (!empty($feed->events)) {
 					if (is_array($feed->events)) {

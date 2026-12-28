@@ -225,6 +225,7 @@ We'd love your help! Here's a few things you can do:
 * Fix: Empty and failed Google Calendar fetches are cached, and concurrent renders wait for an in-flight fetch instead of stampeding the auth proxy.
 * Fix: A failed ?update_cache=true refresh keeps serving the existing Google Calendar events instead of replacing them with the error.
 * Fix: Recurrence masters are fetched only when expanded events include recurring instances.
+* Fix: Grouped calendars built while a child calendar is still loading are cached briefly instead of for the full cache duration.
 
 = 4.3.5 =
 * Dev: Admin notice for sites running PHP below 8.3, ahead of PHP 8.3 becoming the minimum required version in January 2027.
