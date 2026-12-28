@@ -226,6 +226,7 @@ We'd love your help! Here's a few things you can do:
 * Fix: A failed ?update_cache=true refresh keeps serving the existing Google Calendar events instead of replacing them with the error.
 * Fix: Recurrence masters are fetched only when expanded events include recurring instances.
 * Fix: Grouped calendars built while a child calendar is still loading are cached briefly instead of for the full cache duration.
+* Fix: Clearing the cache of a grouped calendar that uses categories also clears the caches of the calendars in those categories.
 
 = 4.3.5 =
 * Dev: Admin notice for sites running PHP below 8.3, ahead of PHP 8.3 becoming the minimum required version in January 2027.

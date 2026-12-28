@@ -804,6 +804,40 @@ function simcal_delete_feed_transients($id = '')
 	$feed_types = simcal_get_feed_types();
 	$calendar_ids = is_array($id) ? $id : [$id];
 
+	// Grouped calendars that pick their children by category store them in _grouped_calendars_category.
+	if (!$clear_plugin_transients) {
+		$category_children = [];
+		foreach ($calendar_ids as $calendar_id) {
+			$calendar_id = absint($calendar_id);
+			if ($calendar_id < 1 || 'category' !== get_post_meta($calendar_id, '_grouped_calendars_source', true)) {
+				continue;
+			}
+
+			$categories = get_post_meta($calendar_id, '_grouped_calendars_category', true);
+			if (empty($categories) || !is_array($categories)) {
+				continue;
+			}
+
+			$children = get_posts([
+				'post_type' => 'calendar',
+				'tax_query' => [
+					[
+						'taxonomy' => 'calendar_category',
+						'field' => 'term_id',
+						'terms' => array_map('absint', $categories),
+					],
+				],
+				'nopaging' => true,
+				'fields' => 'ids',
+			]);
+			$category_children = array_merge($category_children, $children);
+		}
+
+		if (!empty($category_children)) {
+			$calendar_ids = array_unique(array_merge($calendar_ids, $category_children));
+		}
+	}
+
 	foreach ($calendar_ids as $calendar_id) {
 		$calendar_id = absint($calendar_id);
 		if ($calendar_id < 1) {
