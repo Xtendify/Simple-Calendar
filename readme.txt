@@ -2,7 +2,7 @@
 Contributors: simplecalendar, rosinghal, pderksen, nickyoung87, nekojira, rosshanney
 Tags: google calendar, outlook, ical, events, add to calendar
 Requires at least: 5.3
-Requires PHP: 8.1
+Requires PHP: 8.3
 Tested up to: 7.1
 Stable tag: PACKAGE_VERSION
 License: GPLv2 or later
@@ -220,13 +220,22 @@ We'd love your help! Here's a few things you can do:
 
 == Changelog ==
 
-= 4.3.6 =
+= 5.0.1 =
 * Fix: Grouped calendars no longer delete child feed caches on every rebuild, and empty groups are cached.
 * Fix: Empty and failed Google Calendar fetches are cached, and concurrent renders wait for an in-flight fetch instead of stampeding the auth proxy.
 * Fix: A failed ?update_cache=true refresh keeps serving the existing Google Calendar events instead of replacing them with the error.
 * Fix: Recurrence masters are fetched only when expanded events include recurring instances.
 * Fix: Grouped calendars built while a child calendar is still loading are cached briefly instead of for the full cache duration.
 * Fix: Clearing the cache of a grouped calendar that uses categories also clears the caches of the calendars in those categories.
+
+= 5.0.0 =
+* Dev: Added a new Retro calendar view with a redesigned grid and list layout, including event cards, details, and month navigation.
+* Dev: Added a view switcher on the calendar front end so visitors can change between Grid View and List View. This switcher works with the Retro design.
+* Dev: Updates the plugin's short description.
+* Dev: Fixed raw HTML rendering in checkbox field labels.
+* Dev: Fixed incorrect daily List View headings when navigating through multi-day events and empty days.
+* Dev: Fixed widget title HTML escaping to support safe theme-added markup while preserving security.
+* Dev: Enhanced Event structured data in List View with improved event details, virtual event support, organizer information, and ticket metadata.
 
 = 4.3.5 =
 * Dev: Admin notice for sites running PHP below 8.3, ahead of PHP 8.3 becoming the minimum required version in January 2027.
