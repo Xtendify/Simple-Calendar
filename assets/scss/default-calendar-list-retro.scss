@@ -1,9 +1,140 @@
+/* Tablet spacing for List Retro. Used on a narrow viewport, and again
+   when a widget or other column is narrow enough for the phone layout. */
+@mixin simcal-list-retro-medium {
+	.simcal-retro-list {
+		--simcal-retro-day-gap: 20px;
+		--simcal-retro-rail-gap: 12px;
+		padding: 14px 12px 28px;
+	}
+
+	.simcal-retro-day-heading {
+		font-size: 14px;
+		margin-top: 0;
+	}
+
+	.simcal-event-details strong,
+	.simcal-event-title {
+		font-size: 16px;
+	}
+
+	.simcal-retro-list-card {
+		border-radius: 20px;
+		padding: 16px 14px;
+	}
+
+	.simcal-retro-list-card:has(.simcal-retro-menu) .simcal-event-details::before {
+		height: calc(16px + 28px - 16px);
+		width: calc(16px + 28px + 3px - 14px);
+	}
+}
+
+/* Phone / narrow layout: date badge beside the cards, rails hidden. */
+@mixin simcal-list-retro-narrow {
+	.simcal-retro-list {
+		--simcal-retro-day-gap: 16px;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.simcal-retro-nav {
+		grid-column: 1 / -1;
+		transform: none;
+	}
+
+	.simcal-retro-day {
+		align-items: start;
+		column-gap: 12px;
+		display: grid;
+		grid-column: 1;
+		grid-template-columns: auto minmax(0, 1fr);
+		min-width: 0;
+	}
+
+	.simcal-retro-day-heading {
+		font-size: 12px;
+		grid-column: 1;
+		grid-row: 1;
+		line-height: 20px;
+		margin: 0;
+	}
+
+	.simcal-retro-day-cards {
+		grid-column: 2;
+		grid-row: 1;
+	}
+
+	/* Compact List hides the date, so the cards keep the full row. */
+	.simcal-retro-day-cards-full {
+		grid-column: 1 / -1;
+	}
+
+	.simcal-retro-day-rule {
+		grid-column: 1 / -1;
+	}
+
+	.simcal-retro-day-label {
+		border: 0;
+		clip: rect(0, 0, 0, 0);
+		clip-path: inset(50%);
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		padding: 0;
+		position: absolute;
+		white-space: nowrap;
+		width: 1px;
+	}
+
+	.simcal-retro-day-badge {
+		align-items: center;
+		background: transparent;
+		display: flex;
+		flex-direction: column;
+		height: auto;
+		width: auto;
+	}
+
+	.simcal-retro-day-name {
+		color: var(--simcal-retro-accent);
+		font-family: 'SC Poppins', Poppins, sans-serif;
+		font-size: 12px;
+		font-weight: 500;
+		letter-spacing: 0;
+		line-height: 20px;
+	}
+
+	.simcal-retro-day-number {
+		align-items: center;
+		background: var(--simcal-retro-accent);
+		border-radius: 50%;
+		color: #fff;
+		display: flex;
+		font-family: 'SC Poppins', Poppins, sans-serif;
+		font-size: 12px;
+		font-weight: 500;
+		height: 23px;
+		justify-content: center;
+		letter-spacing: 0;
+		line-height: 1;
+		width: 23px;
+	}
+
+	.simcal-retro-day-line,
+	.simcal-retro-list-card::before,
+	.simcal-retro-list-card::after {
+		display: none;
+	}
+}
+
 .simcal-default-calendar.simcal-default-calendar-list-retro {
 	/* Shared Retro colors are in default-calendar-retro-common.scss. */
 	--simcal-retro-divider: #dedede;
 	--simcal-retro-desc-text: #475569;
 	--simcal-retro-dark: #0f172a;
 	--simcal-retro-link-pale: #e7f4ef;
+	/* Query this calendar's width. Viewport media queries miss a widget
+	   sitting in a narrow sidebar on a wide screen. */
+	container-name: simcal-list-retro;
+	container-type: inline-size;
 
 	.simcal-retro-list {
 		--simcal-retro-day-gap: 28px;
@@ -472,121 +603,18 @@
 	}
 
 	@media (max-width: 782px) {
-		.simcal-retro-list {
-			--simcal-retro-day-gap: 20px;
-			--simcal-retro-rail-gap: 12px;
-			padding: 14px 12px 28px;
-		}
-
-		.simcal-retro-day-heading {
-			font-size: 14px;
-			margin-top: 0;
-		}
-
-		.simcal-event-details strong,
-		.simcal-event-title {
-			font-size: 16px;
-		}
-
-		.simcal-retro-list-card {
-			border-radius: 20px;
-			padding: 16px 14px;
-		}
-
-		.simcal-retro-list-card:has(.simcal-retro-menu) .simcal-event-details::before {
-			height: calc(16px + 28px - 16px);
-			width: calc(16px + 28px + 3px - 14px);
-		}
+		@include simcal-list-retro-medium;
 	}
 
 	@media (max-width: 520px) {
-		.simcal-retro-list {
-			--simcal-retro-day-gap: 16px;
-			grid-template-columns: minmax(0, 1fr);
-		}
+		@include simcal-list-retro-narrow;
+	}
 
-		.simcal-retro-nav {
-			grid-column: 1 / -1;
-			transform: none;
-		}
-
-		.simcal-retro-day {
-			align-items: start;
-			column-gap: 12px;
-			display: grid;
-			grid-column: 1;
-			grid-template-columns: auto minmax(0, 1fr);
-			min-width: 0;
-		}
-
-		.simcal-retro-day-heading {
-			font-size: 12px;
-			grid-column: 1;
-			grid-row: 1;
-			line-height: 20px;
-			margin: 0;
-		}
-
-		.simcal-retro-day-cards {
-			grid-column: 2;
-			grid-row: 1;
-		}
-
-		.simcal-retro-day-rule {
-			grid-column: 1 / -1;
-		}
-
-		.simcal-retro-day-label {
-			border: 0;
-			clip: rect(0, 0, 0, 0);
-			clip-path: inset(50%);
-			height: 1px;
-			margin: -1px;
-			overflow: hidden;
-			padding: 0;
-			position: absolute;
-			white-space: nowrap;
-			width: 1px;
-		}
-
-		.simcal-retro-day-badge {
-			align-items: center;
-			background: transparent;
-			display: flex;
-			flex-direction: column;
-			height: auto;
-			width: auto;
-		}
-
-		.simcal-retro-day-name {
-			color: var(--simcal-retro-accent);
-			font-family: 'SC Poppins', Poppins, sans-serif;
-			font-size: 12px;
-			font-weight: 500;
-			letter-spacing: 0;
-			line-height: 20px;
-		}
-
-		.simcal-retro-day-number {
-			align-items: center;
-			background: var(--simcal-retro-accent);
-			border-radius: 50%;
-			color: #fff;
-			display: flex;
-			font-family: 'SC Poppins', Poppins, sans-serif;
-			font-size: 12px;
-			font-weight: 500;
-			height: 23px;
-			justify-content: center;
-			letter-spacing: 0;
-			line-height: 1;
-			width: 23px;
-		}
-
-		.simcal-retro-day-line,
-		.simcal-retro-list-card::before,
-		.simcal-retro-list-card::after {
-			display: none;
-		}
+	/* Widgets and other narrow columns keep a wide viewport, so the
+	   media queries above never fire. Match the phone layout to the
+	   calendar's own width. */
+	@container simcal-list-retro (max-width: 520px) {
+		@include simcal-list-retro-medium;
+		@include simcal-list-retro-narrow;
 	}
 }

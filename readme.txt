@@ -227,6 +227,7 @@ We'd love your help! Here's a few things you can do:
 * Fix: Recurrence masters are fetched only when expanded events include recurring instances.
 * Fix: Grouped calendars built while a child calendar is still loading are cached briefly instead of for the full cache duration.
 * Fix: Clearing the cache of a grouped calendar that uses categories also clears the caches of the calendars in those categories.
+* Fix: Retro List View uses the narrow mobile layout in sidebar widgets and other narrow containers.
 
 = 5.0.0 =
 * Dev: Added a new Retro calendar view with a redesigned grid and list layout, including event cards, details, and month navigation.
