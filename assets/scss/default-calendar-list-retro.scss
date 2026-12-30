@@ -131,10 +131,6 @@
 	--simcal-retro-desc-text: #475569;
 	--simcal-retro-dark: #0f172a;
 	--simcal-retro-link-pale: #e7f4ef;
-	/* Query this calendar's width. Viewport media queries miss a widget
-	   sitting in a narrow sidebar on a wide screen. */
-	container-name: simcal-list-retro;
-	container-type: inline-size;
 
 	.simcal-retro-list {
 		--simcal-retro-day-gap: 28px;
@@ -609,10 +605,18 @@
 	@media (max-width: 520px) {
 		@include simcal-list-retro-narrow;
 	}
+}
 
-	/* Widgets and other narrow columns keep a wide viewport, so the
-	   media queries above never fire. Match the phone layout to the
-	   calendar's own width. */
+/* Widget sidebars stay narrow on a wide screen, so the viewport
+   media queries above never fire. Scope the container query to
+   widgets so Classic Grid, Classic List, and Retro Grid keep
+   their existing layout. Block widgets and the Simple Calendar
+   widget both print a .widget wrapper. */
+.widget .simcal-default-calendar.simcal-default-calendar-list-retro,
+.widget_gce_widget .simcal-default-calendar.simcal-default-calendar-list-retro {
+	container-name: simcal-list-retro;
+	container-type: inline-size;
+
 	@container simcal-list-retro (max-width: 520px) {
 		@include simcal-list-retro-medium;
 		@include simcal-list-retro-narrow;
