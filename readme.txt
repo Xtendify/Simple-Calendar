@@ -228,6 +228,7 @@ We'd love your help! Here's a few things you can do:
 * Fix: Grouped calendars built while a child calendar is still loading are cached briefly instead of for the full cache duration.
 * Fix: Clearing the cache of a grouped calendar that uses categories also clears the caches of the calendars in those categories.
 * Fix: Retro List View uses the narrow mobile layout in sidebar widgets. Classic Grid and List widgets are unchanged.
+* Dev: Added the current plugin version to requests sent to auth.simplecalendar.io (applicable only when using the "Auth via Simple Calendar" option) to assist with debugging and compatibility logging.
 
 = 5.0.0 =
 * Dev: Added a new Retro calendar view with a redesigned grid and list layout, including event cards, details, and month navigation.
