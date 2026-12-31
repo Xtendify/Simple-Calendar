@@ -108,7 +108,30 @@ class Oauth_Ajax
 			'body' => $body,
 			'timeout' => $timeout,
 			'cookies' => [],
+			'user-agent' => $this->user_agent(),
 		]);
+	}
+
+	/**
+	 * WordPress's default user agent plus the plugin versions, so the auth site's access log shows which version a site runs.
+	 *
+	 * @return string
+	 */
+	private function user_agent()
+	{
+		$user_agent =
+			'WordPress/' .
+			get_bloginfo('version') .
+			'; ' .
+			get_bloginfo('url') .
+			'; SimpleCalendar/' .
+			SIMPLE_CALENDAR_VERSION;
+
+		if (defined('SIMPLE_CALENDAR_GOOGLE_PRO_VERSION')) {
+			$user_agent .= '; SimpleCalendarPro/' . SIMPLE_CALENDAR_GOOGLE_PRO_VERSION;
+		}
+
+		return $user_agent;
 	}
 
 	/**
