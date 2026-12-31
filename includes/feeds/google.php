@@ -110,8 +110,9 @@ class Google extends Feed
 	 *
 	 * @param string|Calendar $calendar
 	 * @param bool $load_admin
+	 * @param bool $fetch_events Subclasses that fetch events themselves pass false to avoid a second request.
 	 */
-	public function __construct($calendar = '', $load_admin = true)
+	public function __construct($calendar = '', $load_admin = true, $fetch_events = true)
 	{
 		parent::__construct($calendar);
 
@@ -133,7 +134,7 @@ class Google extends Feed
 			$this->google_search_query = get_post_meta($this->post_id, '_google_events_search_query', true);
 			$this->google_max_results = max(absint(get_post_meta($this->post_id, '_google_events_max_results', true)), 1);
 
-			if (!is_admin() || defined('DOING_AJAX')) {
+			if ($fetch_events && (!is_admin() || defined('DOING_AJAX'))) {
 				$this->events = !empty($this->google_api_key) ? $this->get_events() : [];
 			}
 		}
@@ -171,15 +172,36 @@ class Google extends Feed
 	{
 		$transient_key = '_simple-calendar_feed_id_' . strval($this->post_id) . '_' . $this->type;
 		$force_refresh = simcal_request_updates_feed_cache();
-		$calendar = $force_refresh ? false : get_transient($transient_key);
+		$owns_lock = false;
+		$calendar = false;
 
-		if (empty($calendar) && !empty($this->google_calendar_id)) {
+		if (!empty($this->google_calendar_id)) {
+			if ($force_refresh) {
+				$owns_lock = simcal_feed_lock_acquire($transient_key);
+			} else {
+				$calendar = simcal_feed_cache_get_or_wait($transient_key, 5, $owns_lock);
+				// Another request still holds the fetch lock. Don't send a second Google call.
+				if (!is_array($calendar) && !$owns_lock) {
+					$this->fetch_pending = true;
+					return [];
+				}
+			}
+		} else {
+			$calendar = $force_refresh ? false : get_transient($transient_key);
+		}
+
+		if (is_array($calendar) && !empty($calendar['error'])) {
+			return $this->events_error_message($calendar['error']);
+		}
+
+		if (!is_array($calendar) && !empty($this->google_calendar_id)) {
 			$error = '';
 
 			try {
 				$response = $this->make_request($this->google_calendar_id);
-			} catch (Google_Service_Exception $e) {
-				$error .= $e->getMessage();
+			} catch (\Exception $e) {
+				// Transport errors (Guzzle) include the request URI, which carries the API key.
+				$error .= preg_replace('/([?&]key=)[^&\s)`]+/', '$1REDACTED', $e->getMessage());
 			}
 
 			if (empty($error) && isset($response['events']) && isset($response['timezone'])) {
@@ -452,28 +474,38 @@ class Google extends Feed
 					if (!empty($calendar['events'])) {
 						ksort($calendar['events'], SORT_NUMERIC);
 					}
+				}
 
-					set_transient(
-						$transient_key,
-						$calendar,
-						max(absint($this->cache), 1), // Since a value of 0 means forever we set the minimum here to 1 if the user has set it to be 0
-					);
-				} elseif ($force_refresh) {
-					// A successful response with no events should replace a stale cache.
-					set_transient($transient_key, $calendar, max(absint($this->cache), 1));
+				// Cache empty successes too, otherwise every render refetches a quiet calendar.
+				set_transient($transient_key, $calendar, max(absint($this->cache), 1));
+				if ($owns_lock) {
+					simcal_feed_lock_release($transient_key);
+					$owns_lock = false;
 				}
 			} else {
-				$message = __('While trying to retrieve events, Google returned an error:', 'google-calendar-events');
-				$message .= '<br><br>' . $error . '<br><br>';
-				$message .=
-					__(
-						'Please ensure that both your Google Calendar ID and API Key are valid and that the Google Calendar you want to display is public.',
-						'google-calendar-events',
-					) . '<br><br>';
-				$message .= __('Only you can see this notice.', 'google-calendar-events');
+				$error = '' !== $error ? $error : __('Unable to fetch calendar events.', 'google-calendar-events');
+				$kept = $this->calendar_from_kept_cache($transient_key);
+				if (is_array($kept)) {
+					// A failed refresh must not replace a good feed. Visitors keep seeing the cached events.
+					$calendar = $kept;
+					if ($owns_lock) {
+						simcal_feed_lock_release($transient_key);
+						$owns_lock = false;
+					}
+				} else {
+					set_transient($transient_key, ['error' => $error], simcal_feed_error_cache_ttl());
+					if ($owns_lock) {
+						simcal_feed_lock_release($transient_key);
+						$owns_lock = false;
+					}
 
-				return $message;
+					return $this->events_error_message($error);
+				}
 			}
+		}
+
+		if ($owns_lock) {
+			simcal_feed_lock_release($transient_key);
 		}
 
 		// If no timezone has been set, use calendar feed.
@@ -646,13 +678,80 @@ class Google extends Feed
 				];
 
 				// Expanded instances omit RRULE; fetch masters so ICS export can keep weekly series.
-				if (!empty($args['singleEvents'])) {
+				if (!empty($args['singleEvents']) && $this->has_recurring_instances($calendar['events'])) {
 					$calendar['recurrence_map'] = $this->fetch_recurrence_map($id, $args, $google);
 				}
 			}
 		}
 
 		return $calendar;
+	}
+
+	/**
+	 * Whether any expanded event is an instance of a recurring series.
+	 *
+	 * @since 4.3.6
+	 *
+	 * @param  mixed $events
+	 * @return bool
+	 */
+	private function has_recurring_instances($events)
+	{
+		foreach ((array) $events as $event) {
+			if ($event instanceof Google_Service_Calendar_Event && $event->getRecurringEventId()) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Keep the saved Google feed when a refresh cannot reach the source.
+	 *
+	 * The editor who asked for the refresh sees the same events as visitors,
+	 * plus a notice that the source was left unchanged.
+	 *
+	 * @since 4.3.6
+	 *
+	 * @param  string $transient_key Feed transient key.
+	 * @return array|false Cached calendar, or false when there is no good feed.
+	 */
+	protected function calendar_from_kept_cache($transient_key)
+	{
+		$cached = get_transient($transient_key);
+		if (!is_array($cached) || !empty($cached['error']) || !isset($cached['events'])) {
+			return false;
+		}
+
+		$this->cache_refresh_notice = __(
+			'Could not reach the calendar source. The existing cache was kept.',
+			'google-calendar-events',
+		);
+
+		return $cached;
+	}
+
+	/**
+	 * Message shown to administrators when events could not be retrieved.
+	 *
+	 * @since 4.3.6
+	 *
+	 * @param  string $error
+	 * @return string
+	 */
+	protected function events_error_message($error)
+	{
+		$message = __('While trying to retrieve events, Google returned an error:', 'google-calendar-events');
+		$message .= '<br><br>' . $error . '<br><br>';
+		$message .=
+			__(
+				'Please ensure that both your Google Calendar ID and API Key are valid and that the Google Calendar you want to display is public.',
+				'google-calendar-events',
+			) . '<br><br>';
+		$message .= __('Only you can see this notice.', 'google-calendar-events');
+
+		return $message;
 	}
 
 	/**
