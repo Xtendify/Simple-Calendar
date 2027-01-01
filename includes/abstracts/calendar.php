@@ -176,6 +176,39 @@ abstract class Calendar
 	protected $errors = [];
 
 	/**
+	 * Whether the feed reported errors.
+	 *
+	 * @since 4.3.6
+	 *
+	 * @return bool
+	 */
+	public function has_errors()
+	{
+		return !empty($this->errors);
+	}
+
+	/**
+	 * Whether the feed is still being fetched by another request.
+	 *
+	 * @since 4.3.6
+	 *
+	 * @var bool
+	 */
+	protected $fetch_pending = false;
+
+	/**
+	 * Whether events are missing because another request is still fetching the feed.
+	 *
+	 * @since 4.3.6
+	 *
+	 * @return bool
+	 */
+	public function is_fetch_pending()
+	{
+		return $this->fetch_pending;
+	}
+
+	/**
 	 * Notice for a forced refresh that left the saved feed in place.
 	 *
 	 * @since 4.3.4
@@ -270,6 +303,8 @@ abstract class Calendar
 				if (is_string($feed->cache_refresh_notice) && '' !== $feed->cache_refresh_notice) {
 					$this->cache_refresh_notice = $feed->cache_refresh_notice;
 				}
+
+				$this->fetch_pending = (bool) $feed->fetch_pending;
 
 				if (!empty($feed->events)) {
 					if (is_array($feed->events)) {
@@ -779,6 +814,9 @@ abstract class Calendar
 	/**
 	 * Get always-on Event schema microdata for an event wrapper.
 	 *
+	 * Returns the complete Event node. Callers are responsible for escaping;
+	 * Event_Schema::get_allowed_html() is the matching wp_kses() allowlist.
+	 *
 	 * @since  4.1.2
 	 *
 	 * @param  Event $event Event object.
@@ -790,6 +828,28 @@ abstract class Calendar
 		$event_schema = new Event_Schema($event);
 
 		return $event_schema->get_schema_meta();
+	}
+
+	/**
+	 * Get Event schema microdata to supplement a parsed event template.
+	 *
+	 * Returns only the properties no event template tag supplies, so it can be
+	 * emitted alongside the parsed event template without adding a second value
+	 * for a property that template already provides. The markup is already
+	 * filtered through wp_kses(), so views can echo it directly inside their
+	 * schema.org/Event wrapper.
+	 *
+	 * @since  4.3.3
+	 *
+	 * @param  Event $event Event object.
+	 *
+	 * @return string
+	 */
+	public function get_event_supplemental_schema_meta(Event $event)
+	{
+		$event_schema = new Event_Schema($event);
+
+		return wp_kses($event_schema->get_supplemental_schema_meta(), Event_Schema::get_allowed_html());
 	}
 
 	/**

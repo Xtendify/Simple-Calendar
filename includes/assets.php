@@ -276,10 +276,7 @@ class Assets
 						if ($this->search_shortcode_in_array($decoded, $shortcodes)) {
 							return true;
 						}
-						if (
-							'_elementor_data' === $field &&
-							Integrations\Elementor::data_has_calendar_widget($decoded)
-						) {
+						if ('_elementor_data' === $field && Integrations\Elementor::data_has_calendar_widget($decoded)) {
 							return true;
 						}
 					}

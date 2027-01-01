@@ -79,6 +79,15 @@ abstract class Feed
 	public $cache_refresh_notice = '';
 
 	/**
+	 * Whether events are missing because another request is still fetching this feed.
+	 *
+	 * @since 4.3.6
+	 *
+	 * @var bool
+	 */
+	public $fetch_pending = false;
+
+	/**
 	 * Events template.
 	 *
 	 * @access protected

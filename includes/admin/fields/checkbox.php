@@ -87,7 +87,7 @@ class Checkbox extends Field
 				       value="yes"
 					<?php checked($this->value, 'yes', true); ?>
 					<?php echo wp_kses_post($this->attributes); ?>/><?php echo !empty($this->text)
-	? esc_html($this->text)
+	? wp_kses($this->text, ['label' => ['for' => [], 'class' => []]])
 	: esc_html__('Yes', 'google-calendar-events'); ?>
 			</span>
 			<?php

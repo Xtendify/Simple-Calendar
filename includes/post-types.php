@@ -402,7 +402,10 @@ class Post_Types
 		}
 
 		if (isset($data['post_content'])) {
-			$data['post_content'] = simcal_normalize_event_template($data['post_content']);
+			// wp_insert_post_data receives slashed data. Unslash before block
+			// parsing so block attributes JSON is valid, then re-slash so the
+			// caller's wp_unslash() does not strip intentional backslashes.
+			$data['post_content'] = wp_slash(simcal_normalize_event_template(wp_unslash($data['post_content'])));
 		}
 
 		return $data;
