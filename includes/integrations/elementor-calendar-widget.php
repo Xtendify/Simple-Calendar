@@ -111,7 +111,7 @@ class Elementor_Calendar_Widget extends \Elementor\Widget_Base
 		$options = [
 			'' => __('Select a calendar', 'google-calendar-events'),
 		];
-		$calendars = simcal_get_calendars('', false);
+		$calendars = simcal_get_calendars();
 		if (!empty($calendars) && is_array($calendars)) {
 			foreach ($calendars as $id => $name) {
 				$options[(string) $id] = $name;
