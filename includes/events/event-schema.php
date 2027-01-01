@@ -414,6 +414,8 @@ class Event_Schema
 			}
 		}
 
+		$template = simcal_normalize_event_template($template);
+
 		return $template;
 	}
 

@@ -56,6 +56,9 @@ class Post_Types
 		// Default calendar post type content (default event template).
 		add_filter('default_content', [$this, 'default_event_template'], 10, 2);
 
+		// Explain that the calendar editor is the event template.
+		add_action('edit_form_after_title', [$this, 'event_template_editor_notice']);
+
 		// Add a clear cache link in submit post box.
 		add_action('post_submitbox_misc_actions', [$this, 'clear_cache_button']);
 
@@ -483,6 +486,27 @@ class Post_Types
 	public function default_event_template($content, $post)
 	{
 		return 'calendar' == $post->post_type ? simcal_default_event_template() : $content;
+	}
+
+	/**
+	 * Help text for the event template editor.
+	 *
+	 * @since 4.5.0
+	 *
+	 * @param \WP_Post $post Current post.
+	 */
+	public function event_template_editor_notice($post)
+	{
+		if (!($post instanceof \WP_Post) || 'calendar' !== $post->post_type) {
+			return;
+		}
+
+		echo '<p class="simcal-event-template-help">' .
+			esc_html__(
+				'This editor is the event template. Use template tags such as [title], [when], and [location] to choose what each event displays.',
+				'google-calendar-events',
+			) .
+			'</p>';
 	}
 
 	/**

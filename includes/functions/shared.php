@@ -557,6 +557,36 @@ function simcal_default_event_template()
 }
 
 /**
+ * Convert block editor markup in an event template to HTML.
+ *
+ * Event templates are stored in calendar post content and parsed as HTML plus
+ * template tags. The block editor may save that content with block comments,
+ * which must be rendered or removed before tags are parsed.
+ *
+ * @since  4.5.0
+ *
+ * @param  string $template Event template content.
+ *
+ * @return string
+ */
+function simcal_normalize_event_template($template)
+{
+	$template = (string) $template;
+
+	if ('' === $template) {
+		return $template;
+	}
+
+	if (function_exists('has_blocks') && has_blocks($template) && function_exists('do_blocks')) {
+		$template = do_blocks($template);
+	}
+
+	$template = preg_replace('/<!--\s*\/?wp:[\s\S]*?-->/', '', $template);
+
+	return is_string($template) ? $template : '';
+}
+
+/**
  * Get day, month, year order in a datetime format string.
  *
  * Returns an array with d, m, y for keys and a order number.
