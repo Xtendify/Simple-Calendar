@@ -2,13 +2,13 @@
 Contributors: simplecalendar, rosinghal, pderksen, nickyoung87, nekojira, rosshanney
 Tags: google calendar, outlook, ical, events, add to calendar
 Requires at least: 5.3
-Requires PHP: 8.1
+Requires PHP: 8.3
 Tested up to: 7.1
 Stable tag: PACKAGE_VERSION
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Display Google Calendar events on your WordPress site in real-time synchronization. Fully customizable and 100% mobile responsive. 
+Connect Google Calendar in one click, display Apple Calendar or other ICS feeds, or create events in WordPress. No coding required. Fully responsive.
 
 == Description ==
 
@@ -220,6 +220,25 @@ We'd love your help! Here's a few things you can do:
 
 == Changelog ==
 
+= 5.0.1 =
+* Fix: Grouped calendars no longer delete child feed caches on every rebuild, and empty groups are cached.
+* Fix: Empty and failed Google Calendar fetches are cached, and concurrent renders wait for an in-flight fetch instead of stampeding the auth proxy.
+* Fix: A failed ?update_cache=true refresh keeps serving the existing Google Calendar events instead of replacing them with the error.
+* Fix: Recurrence masters are fetched only when expanded events include recurring instances.
+* Fix: Grouped calendars built while a child calendar is still loading are cached briefly instead of for the full cache duration.
+* Fix: Clearing the cache of a grouped calendar that uses categories also clears the caches of the calendars in those categories.
+* Fix: Retro List View uses the narrow mobile layout in sidebar widgets. Classic Grid and List widgets are unchanged.
+* Dev: Added the current plugin version to requests sent to auth.simplecalendar.io (applicable only when using the "Auth via Simple Calendar" option) to assist with debugging and compatibility logging.
+
+= 5.0.0 =
+* Dev: Added a new Retro calendar view with a redesigned grid and list layout, including event cards, details, and month navigation.
+* Dev: Added a view switcher on the calendar front end so visitors can change between Grid View and List View. This switcher works with the Retro design.
+* Dev: Updates the plugin's short description.
+* Dev: Fixed raw HTML rendering in checkbox field labels.
+* Dev: Fixed incorrect daily List View headings when navigating through multi-day events and empty days.
+* Dev: Fixed widget title HTML escaping to support safe theme-added markup while preserving security.
+* Dev: Enhanced Event structured data in List View with improved event details, virtual event support, organizer information, and ticket metadata.
+
 = 4.3.5 =
 * Dev: Admin notice for sites running PHP below 8.3, ahead of PHP 8.3 becoming the minimum required version in January 2027.
 * Fix: Monthly List View headings now display the viewed month instead of individual event dates.
@@ -231,6 +250,18 @@ We'd love your help! Here's a few things you can do:
 * Dev: Ability to manually refresh the calendar event cache directly from the front-end page by appending ?update_cache=true to the URL (requires edit_posts capability).
 
 = 4.3.3 =
+* Fix: List View events were missing recommended Event schema fields, causing warnings in the Google Rich Results Test. Event status, attendance mode, image and organizer are now always included, and performer and ticket offers are included when the event source provides them.
+* Fix: Event schema treated online events as in-person, because it only looked at the event permalink. The Google Meet or conferencing link is now used for event attendance mode, and an online event with no street address is now described as a VirtualLocation instead of a venue named after the event.
+* Fix: Event schema always reported the status as scheduled. A status reported by the event source is now mapped to the matching schema.org value. Google Calendar feeds skip cancelled events before this point, so in practice this affects other event sources.
+* Fix: The [organizer] tag never rendered for Google Calendar feeds, because the feed supplied no organizer data. It now does, so a calendar whose event template contains [organizer] will start showing the organizer name - and, only where the template opts in with [organizer email="show"], the organizer email address.
+* Fix: List View rendered every event past the “Events limit” twice — two hidden copies, one of them missing the schema.org Event wrapper — and counted both towards the limit.
+* Fix: An online event was published with an online attendance mode but no location at all when its event template used [start-location-link] or [end-location-link].
+* Fix: An event whose own link was the meeting link was published as online while still describing a venue named after the event.
+* Fix: The [organizer] tag rendered an empty organizer name when the event source supplied an organizer without one, which also put a second, conflicting organizer into the structured data.
+* Fix: Showing an attendee or organizer email address could stop the page rendering when the address contained a character that had to be escaped.
+* Fix: The [organizer] and [attendees] tags assumed the event source always supplied a photo and an rsvp response, and printed names, photos and email addresses from the calendar feed without escaping.
+* New: Performer and ticket fields (performer name and type; ticket URL, price, currency, availability and on-sale date) on the event editor, so events created in Simple Calendar can supply the performer and offers values search engines recommend for Event results.
+* Dev: New simcal_event_schema_performers, simcal_event_schema_offers and simcal_event_schema_image_url filters to supply Event schema data no calendar feed provides.
 * Fix: An stored Cross-Site Scripting (XSS) vulnerability. 
 
 = 4.3.2 =

@@ -431,13 +431,13 @@ class Default_Calendar_List implements Calendar_View
 		$date_format = $this->calendar->date_format;
 		$date_order = simcal_get_date_format_order($date_format);
 
-		if ('monthly' == $calendar->group_type || 'weekly' == $calendar->group_type) {
+		if ('monthly' == $calendar->group_type || 'weekly' == $calendar->group_type || 'daily' == $calendar->group_type) {
 			// Use the displayed period window, not the events it contains.
 			$start = Carbon::createFromTimestamp($this->start, $calendar->timezone)->startOfDay();
 			$end = Carbon::createFromTimestamp($this->end, $calendar->timezone)->startOfDay();
 
-			if ('weekly' == $calendar->group_type) {
-				// Day range required — month/year formatters alone are ambiguous for week nav.
+			if ('weekly' == $calendar->group_type || ('daily' == $calendar->group_type && !$start->isSameDay($end))) {
+				// Day range required — month/year formatters alone are ambiguous for week/multi-day nav.
 				$st = strtotime($start->toDateTimeString());
 				$et = strtotime($end->toDateTimeString());
 
@@ -701,6 +701,8 @@ class Default_Calendar_List implements Calendar_View
 						$event_classes .= 'simcal-event ' . $recurring . $has_location . $calendar_class;
 
 						// Toggle some events visibility if more than optional limit.
+						// Only the CSS classes differ: the event itself is rendered once,
+						// by the shared block below, so it keeps its schema.org/Event node.
 						if ($calendar->events_limit > -1 && $count >= $calendar->events_limit):
 							$event_classes .= ' simcal-event-toggled';
 							$event_visibility = ' display: none;';
@@ -718,10 +720,17 @@ class Default_Calendar_List implements Calendar_View
 							esc_attr($event_classes) .
 							'" style="' .
 							esc_attr($event_visibility . $event_color) .
-							'" itemscope itemtype="http://schema.org/Event" data-start="' .
+							'" itemscope itemtype="https://schema.org/Event" data-start="' .
 							esc_attr($event->start) .
 							'">' .
 							"\n";
+						// Event template tags leave the recommended eventStatus,
+						// eventAttendanceMode, image, organizer, performer and offers
+						// properties off the Event node. Already wp_kses()'d.
+						$schema_meta = $calendar->get_event_supplemental_schema_meta($event);
+						if (!empty($schema_meta)) {
+							$list_events .= "\t\t" . $schema_meta . "\n";
+						}
 						$list_events .=
 							"\t\t" . '<div class="simcal-event-details">' . $calendar->get_event_html($event) . '</div>' . "\n";
 						$list_events .= "\t" . '</li>' . "\n";

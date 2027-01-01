@@ -155,7 +155,7 @@ class Default_Calendar extends Calendar
 		$this->views = apply_filters('simcal_default_calendar_views', [
 			'grid' => __('Grid', 'google-calendar-events'),
 			'list' => __('List', 'google-calendar-events'),
-			'retro' => __('Retro(Beta)', 'google-calendar-events'),
+			'retro' => __('Retro (beta)', 'google-calendar-events'),
 		]);
 
 		parent::__construct($calendar);
@@ -165,9 +165,8 @@ class Default_Calendar extends Calendar
 				'yes' === get_post_meta($this->id, '_default_calendar_grid_desktop_list_mobile', true);
 
 			// An unrecognized view returns null. Do not fatal while resolving it.
-			if ($this->view instanceof Calendar_View) {
-				$this->set_properties($this->view->get_type());
-			}
+			$view_type = $this->view instanceof Calendar_View ? $this->view->get_type() : '';
+			$this->set_properties($view_type);
 
 			$id = $this->id;
 			$theme = $this->theme;
